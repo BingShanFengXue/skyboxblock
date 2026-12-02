@@ -120,6 +120,9 @@ if (project.minecraft_version == '26.3') {
         'ServerBackendRegression'      : 'dev.yg.skyboxblock.server.SkyboxServerBackendRegression',
         'SkyUvMathRegression'          : 'dev.yg.skyboxblock.client.SkyUvMathRegression',
         'SkyStyleMappingRegression'    : 'dev.yg.skyboxblock.client.SkyStyleMappingRegression',
+        'SkyBlockFaceMaskRegression'   : 'dev.yg.skyboxblock.SkyBlockFaceMaskRegression',
+        'SkyBlockSpatialIndexRegression': 'dev.yg.skyboxblock.client.SkyBlockSpatialIndexRegression',
+        'SkySectionGeometryCacheRegression': 'dev.yg.skyboxblock.client.SkySectionGeometryCacheRegression',
         'SkyLayersRegression'          : 'dev.yg.skyboxblock.client.SkyLayersRegression',
         'SkyWindowCoreRegression'      : 'dev.yg.skyboxblock.client.SkyWindowCoreRegression',
         'SkySceneSemanticsRegression'  : 'dev.yg.skyboxblock.client.SkySceneSemanticsRegression',
@@ -162,8 +165,9 @@ tasks.register('regAll') {
     dependsOn tasks.named('regSkyEnvironmentRegression'), tasks.named('regSkyTimeRegression'),
             tasks.named('regSkyConfigRegression'), tasks.named('regServerCommandRegression'),
             tasks.named('regServerBackendRegression'), tasks.named('regSkyUvMathRegression'),
-            tasks.named('regSkyStyleMappingRegression'), tasks.named('regSkyLayersRegression'),
-            tasks.named('regLocalizationRegression'), tasks.named('regSkyWindowCoreRegression'),
+            tasks.named('regSkyStyleMappingRegression'), tasks.named('regSkyBlockFaceMaskRegression'),
+            tasks.named('regSkyBlockSpatialIndexRegression'), tasks.named('regSkySectionGeometryCacheRegression'),
+            tasks.named('regSkyLayersRegression'), tasks.named('regLocalizationRegression'), tasks.named('regSkyWindowCoreRegression'),
             tasks.named('regSkySceneSemanticsRegression'), tasks.named('regSkyClockSourceRegression')
 }
 

@@ -105,8 +105,10 @@ def make_world(directory: Path, extra_dimensions: bool = False, terrain: str = "
 
 def prepare_mods(instance: Path, profile: str, mod_jar: Path) -> list[dict]:
     wanted = {"fabric-api"}
+    if profile in {"sodium", "iris", "compat", "iris-dh"}:
+        wanted.add("sodium")
     if profile in {"iris", "compat", "iris-dh"}:
-        wanted |= {"iris", "sodium"}
+        wanted.add("iris")
     if profile in {"dh", "iris-dh"}:
         wanted.add("distanthorizons")
     if profile == "compat":

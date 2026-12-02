@@ -1,5 +1,11 @@
 # Sky Box Block（天空盒方块）
 
+## 大型建筑性能修复（2026-11-29）
+
+1.21.1 与 26.2 均存在大量天空盒实体逐帧收集、补扫和重拼几何的共同热路径。1.21.1 新增面可见掩码 epoch、primitive 去重与批次缓冲池，并对无 Iris 活动/DH/IP 的静止根视图复用 mesh；编辑方块、区块载入/卸载、相机或矩阵变化都会使其失效并回退重建。60,216 块壳体的隐藏客户端同机 A/B 中，天空开启 P50/P95 从 40.17/52.67 ms 降至 4.92/6.08 ms，八阶段截图逐像素一致。详见[根因与验证报告](<docs/SKYBOX-PERFORMANCE-ROOT-CAUSE-2026-11-29-1211.md>)。
+
+- [1.21.1 test.13 JAR](<build/libs/skyboxblock-1.0.8-test.13-static-mesh.jar>)；SHA-256：`128020b0052a2b20d7c7ac8f205966ea27fff9d592c685e00f2b110b463b632c`。该隐藏窗口结果用于同机 A/B，原存档/PCL 实例未替换；GTX 1050 Ti 原场景仍应实机验证。
+
 ## 巨构路线 A（废案）
 
 巨构实验（`SkyMegastructure`、`megastructure/sky.bin` 与 `mega_*` shader）已归档为废案，不参与当前生产渲染。客户端不再注册其 shader，运行入口固定关闭；源码、资源和 [交接记录](<HANDOVER-megastructure.md>) 仅保留作历史参考。

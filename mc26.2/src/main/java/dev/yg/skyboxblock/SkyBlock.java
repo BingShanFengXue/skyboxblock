@@ -3,10 +3,13 @@ package dev.yg.skyboxblock;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.redstone.Orientation;
 
 /** The ordinary item model is independent of the world-only sky block renderer.
  * Design reference: Literal Sky Block (Kristiāns Micītis, MIT); see THIRD_PARTY_NOTICES.md.
@@ -24,6 +27,15 @@ public final class SkyBlock extends BaseEntityBlock {
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.INVISIBLE; }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new SkyBlockEntity(pos, state); }
+    @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moving) {
+        SkyBlockEntity.invalidateFaceVisibility();
+        super.onPlace(state,level,pos,oldState,moving);
+    }
+    @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
+                                             Orientation orientation, boolean movedByPiston) {
+        SkyBlockEntity.invalidateFaceVisibility();
+        super.neighborChanged(state,level,pos,neighborBlock,orientation,movedByPiston);
+    }
     // 26.2：签名简化为 (BlockState)，且是 protected。
     @Override protected boolean propagatesSkylightDown(BlockState state) { return true; }
     @Override protected boolean useShapeForLightOcclusion(BlockState state) { return false; }

@@ -3,12 +3,21 @@ package dev.yg.skyboxblock.client;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import dev.yg.skyboxblock.SkyboxBlockMod;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
 
 /** Registers only the independent vanilla sky and world-space renderer. */
 public final class SkyboxBlockClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        ClientChunkEvents.CHUNK_LOAD.register((world,chunk) -> {
+            dev.yg.skyboxblock.SkyBlockEntity.invalidateGeometry();
+            SkySectionCacheAccess.invalidateChunk(world,chunk.getPos().x,chunk.getPos().z);
+        });
+        ClientChunkEvents.CHUNK_UNLOAD.register((world,chunk) -> {
+            dev.yg.skyboxblock.SkyBlockEntity.invalidateGeometry();
+            SkySectionCacheAccess.invalidateChunk(world,chunk.getPos().x,chunk.getPos().z);
+        });
         BlockEntityRendererRegistry.register(SkyboxBlockMod.SKY_BLOCK_ENTITY, SkyBlockEntityRenderer::new);
         SkyboxRegistryManifestClient.register();
         SkyboxServerState.register();

@@ -169,9 +169,34 @@ tasks.register('skyTimeTest', JavaExec) {
     args layout.buildDirectory.file('reports/r36-clock-regression.txt').get().asFile.absolutePath
 }
 
+tasks.register('skyBlockFaceMaskTest', JavaExec) {
+    group = 'verification'
+    description = 'Validate skin-independent SkyBlock shared-face culling'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.yg.skyboxblock.SkyBlockFaceMaskRegression'
+    args layout.buildDirectory.file('reports/sky-block-face-mask.txt').get().asFile.absolutePath
+}
+
+tasks.register('skySectionGeometryTest', JavaExec) {
+    group = 'verification'
+    description = 'Validate section-local CPU geometry keys, isolation and invalidation'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.yg.skyboxblock.client.SkySectionGeometryRegression'
+}
+tasks.register('skyChunkGeometryHookTest', JavaExec) {
+    group = 'verification'
+    description = 'Inspect the compiled 1.21.1 chunk geometry invalidation hook'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.yg.skyboxblock.mixin.SkyChunkGeometryHookRegression'
+}
+
 tasks.named('check') {
     dependsOn tasks.named('renderMathTest'), tasks.named('environmentRenderTest'), tasks.named('skyTimeTest'),
-            tasks.named('environmentTest'), tasks.named('environmentCommandTest'), tasks.named('environmentBoundaryTest')
+            tasks.named('environmentTest'), tasks.named('environmentCommandTest'), tasks.named('environmentBoundaryTest'),
+            tasks.named('skyBlockFaceMaskTest'), tasks.named('skySectionGeometryTest'), tasks.named('skyChunkGeometryHookTest')
 }
 
 // HDR import remains startup-only; these executable tests need no GL context.

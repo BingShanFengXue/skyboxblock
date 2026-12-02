@@ -18,11 +18,16 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class SkyBlockEntityRenderer implements BlockEntityRenderer<SkyBlockEntity, SkyBoxRenderState> {
     @Override public SkyBoxRenderState createRenderState() { return new SkyBoxRenderState(); }
-    /** Match the 1.21.1 collector; the engine's default 64 would silently cull distant sky walls. */
+    /** The cached root mesh is complete; otherwise preserve the configured range needed by the index fallback. */
     @Override public int getViewDistance() { return SkyWindowRenderer.viewDistanceInView(); }
 
     @Override public void extractRenderState(SkyBlockEntity entity, SkyBoxRenderState state, float partialTick,
                                              Vec3 cameraPos, ModelFeatureRenderer.CrumblingOverlay crumbling) {
+        if(SkyWindowRenderer.reusesGeometryInView()||SkyWindowRenderer.usesSectionGeometryInView()) {
+            state.skin=null;
+            state.north=state.south=state.east=state.west=state.up=state.down=false;
+            return;
+        }
         BlockEntityRenderer.super.extractRenderState(entity, state, partialTick, cameraPos, crumbling);
         if (!SkyWindowRenderer.renderSkyboxInView()) {
             state.skin = null;
@@ -30,12 +35,13 @@ public final class SkyBlockEntityRenderer implements BlockEntityRenderer<SkyBloc
         }
         state.skin = !entity.isRemoved() && entity.getBlockState().getBlock() instanceof SkyBlock sky
                 ? sky.skin() : null;
-        state.north = entity.shouldRenderFace(Direction.NORTH);
-        state.south = entity.shouldRenderFace(Direction.SOUTH);
-        state.east = entity.shouldRenderFace(Direction.EAST);
-        state.west = entity.shouldRenderFace(Direction.WEST);
-        state.up = entity.shouldRenderFace(Direction.UP);
-        state.down = entity.shouldRenderFace(Direction.DOWN);
+        int faces=entity.visibleFaceMask();
+        state.north=(faces&(1<<Direction.NORTH.ordinal()))!=0;
+        state.south=(faces&(1<<Direction.SOUTH.ordinal()))!=0;
+        state.east=(faces&(1<<Direction.EAST.ordinal()))!=0;
+        state.west=(faces&(1<<Direction.WEST.ordinal()))!=0;
+        state.up=(faces&(1<<Direction.UP.ordinal()))!=0;
+        state.down=(faces&(1<<Direction.DOWN.ordinal()))!=0;
     }
 
     @Override public void submit(SkyBoxRenderState state, PoseStack pose, SubmitNodeCollector collector,

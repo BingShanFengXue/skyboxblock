@@ -92,6 +92,7 @@
   "skyboxblock.debug.f3.phase_hidden": "HIDDEN",
   "skyboxblock.debug.f3.phase_no_pass": "NO-PASS",
   "skyboxblock.debug.f3.phase_empty": "EMPTY",
+  "skyboxblock.debug.f3.phase_cached": "CACHED",
   "skyboxblock.debug.f3.phase_final": "FINAL",
   "skyboxblock.debug.f3.phase_coverage": "COVERAGE",
   "skyboxblock.debug.f3.phase_opaque": "OPAQUE",

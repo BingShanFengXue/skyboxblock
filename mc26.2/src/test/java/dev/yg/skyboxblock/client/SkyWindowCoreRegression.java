@@ -67,6 +67,10 @@ public final class SkyWindowCoreRegression {
         check(SkyboxConfig.parseSkyboxRenderDistance("4096")==4096,"configured distance accepts the upper bound");
         check(SkyboxConfig.parseSkyboxRenderDistance("15")==256,"configured distance rejects values below the lower bound");
         check(SkyboxConfig.parseSkyboxRenderDistance("4097")==256,"configured distance rejects values above the upper bound");
+        check(SkyWindowRenderer.effectiveViewDistance(256,false)==256,"normal views retain the configured skybox entity range");
+        check(SkyWindowRenderer.effectiveViewDistance(256,true)==0,"cached geometry suppresses redundant BER extraction");
+        check(SkyWindowRenderer.effectiveViewDistance(256,false,true)==0,"section-managed root miss suppresses vanilla per-BE dispatch");
+        check(SkyWindowRenderer.effectiveViewDistance(256,false,false)==256,"compatibility/secondary views retain configured entity range");
         worldTargetValidation();
         lateTransparencySnapshotValidation();
         lateTransparencyHookOrder();
@@ -90,6 +94,8 @@ public final class SkyWindowCoreRegression {
         check(exactVertices[0]==3,"production face collection keeps double-before-float XYZ grid conversion");
         skyWindowGeometry();
         positionOnlyDrawHooks();
+        geometryCacheKey();
+        chunkGeometryInvalidationHook();
         checks += SkyboxF3DiagnosticsRegression.run();
         checks += SkyBlockSpatialIndexRegression.run();
         System.out.println("SkyWindowCoreRegression: "+checks+" checks passed (inverse VP, bob, raster, panorama, exact 26.2 hooks, fail-soft framebuffer targets, partitioned fallback collection)");
@@ -211,6 +217,48 @@ public final class SkyWindowCoreRegression {
         check(hasFixedArguments[0],"production corner expansion uses a fixed-argument signature, not float varargs");
     }
     private static boolean[] falseArray(){return new boolean[]{false};}
+    private static void geometryCacheKey() {
+        Object level=new Object();
+        Matrix4f projection=new Matrix4f().setPerspective((float)Math.toRadians(70),1.6F,1000,.05F);
+        Matrix4f view=new Matrix4f().rotateX(.2F).rotateY(-.4F);
+        var key=new SkyWindowRenderer.GeometryKey(level,.5,-60,-8,projection,view,256,12,17);
+        check(key.matches(new SkyWindowRenderer.GeometryKey(level,.5,-60,-8,new Matrix4f(projection),new Matrix4f(view),256,12,17)),
+                "identical root geometry keys reuse the cached mesh");
+        check(!key.matches(new SkyWindowRenderer.GeometryKey(new Object(),.5,-60,-8,projection,view,256,12,17)),
+                "a different level cannot reuse a cached mesh");
+        check(!key.matches(new SkyWindowRenderer.GeometryKey(level,.500001,-60,-8,projection,view,256,12,17)),
+                "fractional camera movement invalidates the cached mesh");
+        check(!key.matches(new SkyWindowRenderer.GeometryKey(level,.5,-60,-8,new Matrix4f(projection).translate(.01F,0,0),view,256,12,17)),
+                "projection changes invalidate the cached mesh");
+        check(!key.matches(new SkyWindowRenderer.GeometryKey(level,.5,-60,-8,projection,new Matrix4f(view).rotateY(.01F),256,12,17)),
+                "view rotation changes invalidate the cached mesh");
+        check(!key.matches(new SkyWindowRenderer.GeometryKey(level,.5,-60,-8,projection,view,255,12,17)),
+                "skybox render-distance changes invalidate the cached mesh");
+        check(!key.matches(new SkyWindowRenderer.GeometryKey(level,.5,-60,-8,projection,view,256,11,17)),
+                "Minecraft render-distance changes invalidate the cached mesh");
+        check(!key.matches(new SkyWindowRenderer.GeometryKey(level,.5,-60,-8,projection,view,256,12,18)),
+                "block or neighbor changes invalidate the cached mesh");
+    }
+    private static void chunkGeometryInvalidationHook() throws Exception {
+        final boolean[] invalidates={false};
+        readClass("dev/yg/skyboxblock/mixin/SkyChunkGeometryMixin",new ClassVisitor(Opcodes.ASM9){
+            @Override public MethodVisitor visitMethod(int access,String name,String desc,String sig,String[] ex){
+                if(!name.equals("skyboxblock$invalidateSkyGeometry"))return null;
+                return new MethodVisitor(Opcodes.ASM9){
+                    @Override public void visitMethodInsn(int opcode,String owner,String method,String descriptor,boolean iface){
+                        if(owner.equals("dev/yg/skyboxblock/SkyBlockEntity")&&method.equals("invalidateFaceVisibility")) invalidates[0]=true;
+                    }
+                };
+            }
+        });
+        check(invalidates[0],"every client chunk state-write invalidates face masks and cached geometry");
+        try(var stream=SkyWindowCoreRegression.class.getClassLoader().getResourceAsStream("skyboxblock.mixins.json")) {
+            if(stream==null)throw new AssertionError("missing mixin config");
+            String json=new String(stream.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+            int registrations=json.split("SkyChunkGeometryMixin",-1).length-1;
+            check(registrations==1,"epoch Mixin is registered exactly once in the production configuration");
+        }
+    }
     private static void worldTargetValidation() {
         check(SkyWindowRenderer.worldTargetStatus(false,-1,11,12,1920,1080)
                         ==SkyWindowRenderer.WorldTargetStatus.READY_NATIVE,
@@ -299,14 +347,19 @@ public final class SkyWindowCoreRegression {
         check(depthUntouched[0],"late snapshot does not alter world depth or material provenance");
     }
     private static void suppressSupplementHook()throws Exception {
-        final boolean[] loadedIndex={false},liveOwnership={false},distanceConfig={false},collect={false},beforeDrawn={false};
+        final boolean[] sectionIndex={false},indexedRebuild={false},loadedFallback={false},liveOwnership={false},distanceConfig={false},regularCollect={false},beforeDrawn={false};
         readClass("dev/yg/skyboxblock/client/SkyWindowRenderer",new ClassVisitor(Opcodes.ASM9){
             @Override public MethodVisitor visitMethod(int access,String name,String desc,String sig,String[] ex){
-                if(name.equals("collectSkippedSkyBlocks")||name.startsWith("lambda$collectSkippedSkyBlocks$")) return new MethodVisitor(Opcodes.ASM9){
+                if(name.equals("collectSkippedSkyBlocks")||name.equals("collectSectionMeshes")
+                        ||name.equals("collectSkippedSkyBlocksCompatibility")
+                        ||name.startsWith("lambda$collectSectionMeshes$")
+                        ||name.startsWith("lambda$collectSkippedSkyBlocksCompatibility$")) return new MethodVisitor(Opcodes.ASM9){
                     @Override public void visitMethodInsn(int op,String owner,String method,String d,boolean iface){
-                        if(name.equals("collectSkippedSkyBlocks")&&owner.equals("dev/yg/skyboxblock/SkyBlockEntity")&&method.equals("loadedVisitNear"))loadedIndex[0]=true;
+                        if(name.equals("collectSectionMeshes")&&owner.equals("dev/yg/skyboxblock/client/SkySectionGeometryCache")&&method.equals("querySections"))sectionIndex[0]=true;
+                        if(name.equals("collectSkippedSkyBlocksCompatibility")&&owner.equals("dev/yg/skyboxblock/SkyBlockEntity")&&method.equals("loadedVisitNear"))loadedFallback[0]=true;
+                        if(owner.equals("dev/yg/skyboxblock/client/SkySectionGeometryCache")&&method.equals("getOrBuildIndexed"))indexedRebuild[0]=true;
                         if(owner.equals("net/minecraft/client/multiplayer/ClientLevel")&&method.equals("getBlockEntity"))liveOwnership[0]=true;
-                        if(owner.equals("dev/yg/skyboxblock/client/SkyWindowRenderer")&&method.equals("collect"))collect[0]=true;
+                        if(owner.equals("dev/yg/skyboxblock/client/SkyWindowRenderer")&&method.equals("collect"))regularCollect[0]=true;
                     }
                 };
                 if(name.equals("drawOpaque")) {
@@ -334,10 +387,12 @@ public final class SkyWindowCoreRegression {
                 };
             }
         });
-        check(loadedIndex[0],"supplement streams occupied sky-window chunk buckets near this camera instead of walking every loaded window");
-        check(liveOwnership[0],"supplement rejects indexed entities not owned by the current client level");
+        check(sectionIndex[0],"root fallback queries only occupied weak-indexed sections in the view range");
+        check(indexedRebuild[0],"only dirty section revisions invoke indexed member rebuild");
+        check(loadedFallback[0],"portal/secondary and non-section views retain loadedVisitNear supplement fallback");
+        check(liveOwnership[0],"compatibility supplement and dirty rebuild verify current client-level ownership");
         check(distanceConfig[0],"each view snapshots the configurable local distance limit");
-        check(collect[0]&&beforeDrawn[0],"supplement feeds the regular collector before the frame closes collection");
+        check(regularCollect[0]&&beforeDrawn[0],"compatibility supplement feeds ordinary collector before frame closes");
     }
     private static void hook(String owner,String method,String calledOwner,String called,String desc,int expected)throws Exception {
         int[] hits={0};readClass(owner,new ClassVisitor(Opcodes.ASM9){@Override public MethodVisitor visitMethod(int access,String name,String d,String signature,String[] exceptions){if(!name.equals(method))return null;return new MethodVisitor(Opcodes.ASM9){@Override public void visitMethodInsn(int opcode,String o,String n,String d,boolean iface){if(o.equals(calledOwner)&&n.equals(called)&&d.equals(desc))hits[0]++;}};}});

@@ -26,9 +26,11 @@ abstract class SkyDebugOverlayMixin {
                                                 boolean left, CallbackInfo ci) {
         if(left || minecraft.level==null || !minecraft.debugEntries.isOverlayVisible() || !showDebugScreen())return;
         int width=Math.max(1,graphics.guiWidth()-4);
+        var diagnostics=new java.util.ArrayList<String>();
         for(String line:SkyWindowRenderer.diagnosticsLines(minecraft.level)) {
             if(font.width(line)>width)line=font.plainSubstrByWidth(line,Math.max(0,width-font.width("...")))+"...";
-            lines.add(line);
+            diagnostics.add(line);
         }
+        SkyWindowRenderer.replaceDiagnosticsLines(lines,diagnostics);
     }
 }

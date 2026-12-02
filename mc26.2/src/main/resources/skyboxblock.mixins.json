@@ -15,7 +15,8 @@
     "SkyIrisTransparentMixin",
     "SkyIrisCompositeMixin",
     "SkyIrisExposureComputeMixin",
-    "SkyDhRenderMixin"
+    "SkyDhRenderMixin",
+    "SkyChunkGeometryMixin"
   ],
   "injectors": {
     "defaultRequire": 1

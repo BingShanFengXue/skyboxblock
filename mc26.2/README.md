@@ -1,5 +1,11 @@
 # skyboxblock — Minecraft 26.2
 
+## 大型建筑性能修复（2026-11-29）
+
+针对 120×68×120 建筑的逐方块 BER 热路径，新增邻接 epoch 面掩码、primitive `seen`、材质批次缓冲复用，以及静止根视图网格缓存。test.14 在 60,216 块壳体 Kloppenheim 回归中，test.9 P50 为 62.15 ms，test.14 为 22.00 ms；cache hit 后索引扫描为 0。针对历史“帧率提升、状态更新不及时”问题，test.14 加入客户端 LevelChunk 写入 epoch Mixin、chunk load/unload 失效及 Minecraft 游戏视距缓存键；天空墙切除/恢复和普通遮挡物加入/移除均有隔离实测，变化立即可见，恢复后像素完全相同。性能边界及复现方式见[根因与验证报告](<../docs/SKYBOX-PERFORMANCE-ROOT-CAUSE-2026-11-29.md>)。
+
+- [test.14 epoch invalidation JAR](<build/libs/skyboxblock-1.0.8-test.14-epoch-invalidation-mc26.2.jar>)；SHA-256：`cc839ab06ac53c1a9b9a388684906bb8992d2fe6f097a8a78201b20d4c72e4b9`。
+
 ## 渲染距离与缺面兜底（2026-11-26）
 
 ```mcfunction

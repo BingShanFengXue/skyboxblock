@@ -21,7 +21,8 @@
     "CloudBuildRangeMixin",
     "DistantBlockIgnoreMixin",
     "FogColorAccess",
-    "CustomSkyPackMixin"
+    "CustomSkyPackMixin",
+    "SkyChunkGeometryMixin"
   ],
   "injectors": {
     "defaultRequire": 1

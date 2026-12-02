@@ -21,6 +21,7 @@ import uuid
 PROJECT = Path(__file__).resolve().parents[1]
 ROOT = PROJECT / 'build' / 'render-regression'
 SOURCE = Path(r'D:\Program Files\Game\Minecraft\PCL\.minecraft\versions\26.2-Fabric 0.20.1')
+TEMPLATE_WORLD = Path(os.environ.get('SKYBOX_TEMPLATE_WORLD', str(SOURCE / 'saves' / 'flat262')))
 JAVA = Path(os.environ.get('SKYBOX_JAVA25_EXE', r'C:\Program Files\Java\jdk-25.0.4.1\bin\java.exe'))
 FIXTURE = PROJECT / 'build' / 'fixture262-control.jar'
 PACKS = ['iterationRP Alpha 0.8.31.zip', 'ComplementaryReimagined_r5.9.3.zip', 'photon_v1.4.zip', 'BSL_v10.1.1.zip']
@@ -111,7 +112,7 @@ def prepare(args):
     options = [line for line in options if line.split(':', 1)[0] not in override]
     options += [f'{key}:{value}' for key, value in override.items()]
     (game / 'options.txt').write_text('\n'.join(options) + '\n', encoding='utf-8')
-    world = SOURCE / 'saves' / 'flat262'
+    world = TEMPLATE_WORLD
     if not (world / 'level.dat').exists():
         raise FileNotFoundError(world / 'level.dat')
     # Copy generation metadata, not already modified chunks/old block entities. Each case gets a fresh flat world.

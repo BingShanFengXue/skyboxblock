@@ -19,8 +19,10 @@ public final class SkyF3Diagnostics {
     private static final boolean SODIUM = FabricLoader.getInstance().isModLoaded("sodium");
     private static final FrameIntervals FRAME_INTERVALS = new FrameIntervals(120);
     private static final int MAX_STYLES = 3;
+    private static final String PREFIX = "[skyboxblock] ";
     private static final String ELLIPSIS = "...";
     private static WeakReference<Object> intervalLevel = new WeakReference<>(null);
+    private static final CompletedSnapshotCache COMPLETED_SNAPSHOT = new CompletedSnapshotCache();
     private static boolean captureThisFrame;
 
     private SkyF3Diagnostics() { }
@@ -45,21 +47,30 @@ public final class SkyF3Diagnostics {
         int width = (minecraft.getWindow().getGuiScaledWidth() - 12) / 2;
         if (width <= 0) return vanilla;
         SkyWorldRenderer.Frame frame = SkyWorldRenderer.lastRoot();
-        List<String> rows;
-        if (frame == null || frame.level != minecraft.level || !frame.diagnosticsComplete) {
-            var config = SkyboxConfig.get();
-            rows = List.of(prefixed(tr("awaiting", "View: awaiting sample")));
-        } else {
-            rows = format(snapshot(frame));
+        long transaction = SkyWorldRenderer.currentTransaction();
+        if (frame != null && frame.level == minecraft.level && frame.rootTransaction == transaction
+                && frame.diagnosticsComplete) {
+            COMPLETED_SNAPSHOT.publish(minecraft.level, transaction, snapshot(frame));
         }
-        var result = new ArrayList<String>(vanilla.size() + rows.size());
-        result.addAll(vanilla);
+        Snapshot displayed = COMPLETED_SNAPSHOT.get(minecraft.level, transaction);
+        List<String> rows = displayed == null
+                ? List.of(prefixed(tr("awaiting", "View: awaiting sample")))
+                : format(displayed);
         var font = minecraft.font;
         int ellipsisWidth = font.width(ELLIPSIS);
+        var clippedRows = new ArrayList<String>(rows.size());
         for (String row : rows) {
-            result.add(font.width(row) <= width ? row : width <= ellipsisWidth ? font.plainSubstrByWidth(row, width)
+            clippedRows.add(font.width(row) <= width ? row : width <= ellipsisWidth ? font.plainSubstrByWidth(row, width)
                     : font.plainSubstrByWidth(row, width - ellipsisWidth) + ELLIPSIS);
         }
+        return replaceRows(vanilla, clippedRows);
+    }
+
+    /** Replaces this mod's previous rows while preserving vanilla order and duplicate text. */
+    static List<String> replaceRows(List<String> vanilla, List<String> rows) {
+        var result = new ArrayList<String>(vanilla.size() + rows.size());
+        for (String line : vanilla) if (!line.startsWith(PREFIX)) result.add(line);
+        for (String row : rows) if (!result.contains(row)) result.add(row);
         return result;
     }
 
@@ -70,7 +81,7 @@ public final class SkyF3Diagnostics {
             if (styles.size() == MAX_STYLES) break;
         }
         String view = frame.shadow ? "SHADOW" : frame.portal ? "PORTAL" : frame.root ? "ROOT" : "CHILD";
-        String phase = frame.shadow ? "SKIP" : !frame.renderSkybox ? "HIDDEN" : !frame.drawn ? "NO-PASS"
+        String phase = frame.geometryReused ? "CACHED" : frame.shadow ? "SKIP" : !frame.renderSkybox ? "HIDDEN" : !frame.drawn ? "NO-PASS"
                 : frame.floatCount == 0 ? "EMPTY" : frame.finalResolved ? "FINAL"
                 : frame.ownSkyCoverageTexture > 0 ? "COVERAGE" : frame.opaqueRendered ? "OPAQUE" : "SKIP";
         boolean irisPack=ModCompat.IRIS && ModCompat.irisActive();
@@ -104,7 +115,7 @@ public final class SkyF3Diagnostics {
         String localized=translator.apply(fullKey);
         return localized==null || localized.equals(fullKey) ? fallback : localized;
     }
-    private static String prefixed(String row) { return "[skyboxblock] "+row; }
+    private static String prefixed(String row) { return PREFIX+row; }
 
     /** Pure formatting of a captured view; translator injection keeps localization testable without a client. */
     static List<String> format(Snapshot s) { return format(s,SkyF3Diagnostics::translate); }
@@ -120,7 +131,7 @@ public final class SkyF3Diagnostics {
         },s.viewKind);
         String phase=translated(translator,"phase_"+switch(s.phase){
             case "HIDDEN"->"hidden"; case "NO-PASS"->"no_pass"; case "EMPTY"->"empty";
-            case "FINAL"->"final"; case "COVERAGE"->"coverage"; case "OPAQUE"->"opaque"; default->"skip";
+            case "CACHED"->"cached"; case "FINAL"->"final"; case "COVERAGE"->"coverage"; case "OPAQUE"->"opaque"; default->"skip";
         },s.phase);
         String drawReason=localizedReason(translator,s.drawReason);
         String phaseDetail=phase+(drawReason.isEmpty()?"":" ("+drawReason+")");
@@ -229,7 +240,39 @@ public final class SkyF3Diagnostics {
                     int drawCalls, long uploadBytes, int indexColumns, int indexBuckets, int indexEntries,
                     String iris, boolean sodium, boolean distantHorizons, boolean distantDepth,
                     boolean immersivePortals, boolean itrpMaterial, boolean itrpBackground,
-                    String itrpFailure, String drawReason, Percentiles intervals) { }
+                    String itrpFailure, String drawReason, Percentiles intervals) {
+        Snapshot { styles = List.copyOf(styles); }
+    }
+
+    /** Keeps only immutable, completed root data; in-flight and cross-world views never replace it. */
+    static final class CompletedSnapshotCache {
+        private WeakReference<Object> level = new WeakReference<>(null);
+        private long transaction = -1;
+        private Snapshot snapshot;
+
+        void publish(Object level, long transaction, Snapshot snapshot) {
+            if (level == null || transaction < 0 || snapshot == null) return;
+            this.level = new WeakReference<>(level);
+            this.transaction = transaction;
+            this.snapshot = snapshot;
+        }
+
+        Snapshot get(Object currentLevel, long currentTransaction) {
+            if (snapshot == null) return null;
+            if (currentLevel == null || level.get() != currentLevel) {
+                clear();
+                return null;
+            }
+            return transaction >= 0 && transaction <= currentTransaction ? snapshot : null;
+        }
+
+        void clear() {
+            level.clear();
+            level = new WeakReference<>(null);
+            transaction = -1;
+            snapshot = null;
+        }
+    }
 
     record Percentiles(int count, double p50, double p95, double p99) {
         static final Percentiles EMPTY = new Percentiles(0, Double.NaN, Double.NaN, Double.NaN);

@@ -33,13 +33,36 @@ SCENES = [
     ('player-on', ['skyboxblock player @a render_skybox true'], True),
     ('player-reset', ['skyboxblock player @a reset render_skybox'], False),
     ('restore', ['skyboxblock env reset render_skybox'], True),
+    ('large-shell', [
+        'tp @a 0.500 -60.000 -8.000 97 -36.5',
+        'fill -24 -60 3 24 -38 7 minecraft:air',
+        'fill -60 -63 -60 -60 4 59 skyboxblock:sky_block',
+        'fill 59 -63 -60 59 4 59 skyboxblock:sky_block',
+        'fill -59 -63 -60 58 4 -60 skyboxblock:sky_block',
+        'fill -59 -63 59 58 4 59 skyboxblock:sky_block',
+        'fill -59 -63 -59 58 -63 58 skyboxblock:sky_block',
+        'fill -59 4 -59 58 4 58 skyboxblock:sky_block',
+    ], True),
+    ('large-shell-panorama', [
+        'fill -60 -63 -60 -60 4 59 skyboxblock:kloppenheim_sky_block',
+        'fill 59 -63 -60 59 4 59 skyboxblock:kloppenheim_sky_block',
+        'fill -59 -63 -60 58 4 -60 skyboxblock:kloppenheim_sky_block',
+        'fill -59 -63 59 58 4 59 skyboxblock:kloppenheim_sky_block',
+        'fill -59 -63 -59 58 -63 58 skyboxblock:kloppenheim_sky_block',
+        'fill -59 4 -59 58 4 58 skyboxblock:kloppenheim_sky_block',
+    ], True),
+    ('large-shell-cut', ['fill -60 -50 -5 -60 -39 5 minecraft:air'], True),
+    ('large-shell-restore', ['fill -60 -50 -5 -60 -39 5 skyboxblock:kloppenheim_sky_block'], True),
+    ('large-shell-occluder', ['fill -59 -50 -5 -59 -39 5 minecraft:stone'], True),
+    ('large-shell-occluder-remove', ['fill -59 -50 -5 -59 -39 5 minecraft:air'], True),
+    ('large-shell-off', ['skyboxblock env render_skybox false'], False),
 ]
 
 
 def run(opts, variant):
     name = f'{opts.label}-{variant}'
     case, game, control = runtime.paths(name)
-    runtime.prepare(argparse.Namespace(name=name, mod=str(opts.jar), plain=not opts.shader, dh=False))
+    runtime.prepare(argparse.Namespace(name=name, mod=str(opts.jar), plain=not (opts.shader or opts.sodium), dh=False))
     option_file = game / 'options.txt'
     lines = option_file.read_text(encoding='utf-8').splitlines()
     values = {'maxFps': '260', 'enableVsync': 'false', 'bobView': 'false', 'fov': '0.0', 'renderDistance': '8'}
@@ -59,7 +82,8 @@ def run(opts, variant):
         if setup.get('shadersActive') != bool(opts.shader):
             raise RuntimeError(f'Wrong shader state: {name}: {setup.get("shader")}')
         call('freeze', commands=['time set 6000', 'tick freeze'], frames=120)
-        for scene, commands, expected in SCENES:
+        selected_scenes = [item for item in SCENES if not opts.scenes or item[0] in opts.scenes]
+        for scene, commands, expected in selected_scenes:
             r = call('perf-' + scene, commands=commands, frames=180, perf=opts.frames, capture='perf-' + scene + '.png')
             if r.get('renderSkybox') != expected or not r.get('serverEnforced'):
                 raise RuntimeError(f'{name}/{scene}: client did not receive expected render state: {r}')
@@ -90,6 +114,9 @@ def main():
     p.add_argument('--label', required=True)
     p.add_argument('--variants', nargs='+', default=['base', 'opt'])
     p.add_argument('--shader', choices=runtime.PACKS)
+    p.add_argument('--sodium', action='store_true', help='include Iris/Sodium with shaders disabled')
+    p.add_argument('--scenes', nargs='+', choices=[scene[0] for scene in SCENES],
+                   help='limit the run to selected scenes, e.g. large-shell')
     p.add_argument('--frames', type=int, default=600)
     p.add_argument('--size', type=int, nargs=2, metavar=('W', 'H'), default=(1280, 800))
     opts = p.parse_args()

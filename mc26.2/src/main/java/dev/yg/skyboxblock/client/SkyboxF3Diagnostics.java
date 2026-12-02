@@ -3,8 +3,10 @@ package dev.yg.skyboxblock.client;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /** Immutable F3-only SkyboxBlock diagnostics and bounded render-frame interval samples. */
 final class SkyboxF3Diagnostics {
@@ -63,6 +65,12 @@ final class SkyboxF3Diagnostics {
             return List.of(PREFIX + localized("skyboxblock.debug.f3.awaiting"));
         return format(published.view(), published.portalSlot(), published.shadowSlot(),
                 key -> net.minecraft.locale.Language.getInstance().getOrDefault(key));
+    }
+
+    static void replaceLines(List<String> target, List<String> additions) {
+        target.removeIf(line -> line.startsWith(PREFIX));
+        Set<String> present = new HashSet<>(target);
+        for (String line : additions) if (present.add(line)) target.add(line);
     }
 
     private static final String PREFIX = "[skyboxblock] ";
@@ -156,6 +164,7 @@ final class SkyboxF3Diagnostics {
             case "HIDDEN" -> "hidden";
             case "NO-PASS" -> "no_pass";
             case "EMPTY" -> "empty";
+            case "CACHED" -> "cached";
             case "FINAL" -> "final";
             case "COVERAGE" -> "coverage";
             case "OPAQUE" -> "opaque";

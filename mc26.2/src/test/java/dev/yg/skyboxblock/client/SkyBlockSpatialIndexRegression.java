@@ -142,6 +142,10 @@ public final class SkyBlockSpatialIndexRegression {
         check(SkyWindowCull.outsideSidePlanes(0, 2, 0, 0, 0, 0, identity), "all corners beyond top plane are culled");
         check(SkyWindowCull.outsideSidePlanes(0, -3, 0, 0, 0, 0, identity), "all corners beyond bottom plane are culled");
         check(!SkyWindowCull.outsideSidePlanes(1, 0, 0, 0, 0, 0, identity), "cube touching clip boundary remains visible");
+        check(!SkyWindowCull.outsideSidePlanes(0,0,0,16,16,16,0,0,0,identity),"large AABB intersecting clip volume remains visible");
+        check(SkyWindowCull.outsideSidePlanes(3,-1,-1,19,1,1,0,0,0,identity),"section AABB wholly beyond right plane is culled");
+        check(!SkyWindowCull.outsideSidePlanes(3,-1,-1,19,1,1,0,0,0,new Matrix4f().m00(Float.NaN)),
+                "invalid section clip matrix fails open");
         check(SkyWindowCull.visible(false, 2, 0, 0, 0, 0, 0, identity), "portal/mirror fallback never rejects side candidates");
         Matrix4f invalid = new Matrix4f().m00(Float.NaN);
         check(!SkyWindowCull.outsideSidePlanes(2, 0, 0, 0, 0, 0, invalid), "non-finite matrices fail open");

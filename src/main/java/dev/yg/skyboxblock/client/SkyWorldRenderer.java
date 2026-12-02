@@ -6,10 +6,13 @@ import dev.yg.skyboxblock.SkyStyle;
 import java.util.EnumMap;
 import dev.yg.skyboxblock.SkyboxBlockMod;
 import dev.yg.skyboxblock.mixin.CloudMeshAccess;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -21,14 +24,17 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import java.util.ArrayDeque;
 import java.util.Arrays;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** World-space sky with view-owned state, early occlusion and an immediate per-view Iris resolve. */
 public final class SkyWorldRenderer {
     private static final ArrayDeque<Frame> FRAMES=new ArrayDeque<>();
     private static final ArrayDeque<GameView> GAME_VIEWS=new ArrayDeque<>();
     private static final SkyMesh MESH=new SkyMesh();
+    private static final java.util.ArrayList<LongOpenHashSet> SEEN_POOL=new java.util.ArrayList<>();
+    private static final java.util.ArrayList<java.util.HashMap<dev.yg.skyboxblock.SkySkin,MaterialBatch>> BATCH_POOL=new java.util.ArrayList<>();
+    private static GeometryCache ROOT_GEOMETRY_CACHE;
+    private static final SkySectionGeometryCache<dev.yg.skyboxblock.SkySkin> SECTION_GEOMETRY_CACHE = SkySectionCacheAccess.cache();
     private static final boolean LEGACY_RENDER_PATH=Boolean.getBoolean("skyboxblock.perf.baseline");
     private static final int[] FACE_TRIANGLES={0,1,2,0,2,3};
     private static final Direction[] DIRECTIONS=Direction.values();
@@ -41,6 +47,84 @@ public final class SkyWorldRenderer {
     private static int depthTexture,depthWidth,depthHeight,debugFrames,megaCompositeLogs;
     private static long transaction,viewCounter;
     private static Frame lastRoot;
+
+    private static final class GeometryKey {
+        final java.lang.ref.WeakReference<ClientLevel> level;
+        final java.lang.ref.WeakReference<LevelRenderer> renderer;
+        final long x,y,z,epoch;
+        final int skyDistance,gameDistance;
+        final Matrix4f projection,view;
+        GeometryKey(Frame frame) {
+            level=new java.lang.ref.WeakReference<>(frame.level);
+            renderer=new java.lang.ref.WeakReference<>(frame.renderer);
+            x=Double.doubleToLongBits(frame.camera.x);y=Double.doubleToLongBits(frame.camera.y);z=Double.doubleToLongBits(frame.camera.z);
+            epoch=frame.geometryEpoch;skyDistance=frame.renderDistance;
+            gameDistance=Minecraft.getInstance().options.renderDistance().get();
+            projection=new Matrix4f(frame.projection);view=new Matrix4f(frame.view);
+        }
+        boolean matches(GeometryKey other) {
+            return other!=null && level.get()!=null && level.get()==other.level.get()
+                    && renderer.get()!=null && renderer.get()==other.renderer.get()
+                    && x==other.x && y==other.y && z==other.z && epoch==other.epoch
+                    && skyDistance==other.skyDistance && gameDistance==other.gameDistance
+                    && projection.equals(other.projection) && view.equals(other.view);
+        }
+    }
+    private static final class GeometryCache {
+        final GeometryKey key;
+        final java.util.LinkedHashMap<dev.yg.skyboxblock.SkySkin,MaterialBatch> materials;
+        final int blocks,floats,normal,recovered,culled,faces;
+        final long signature;
+        final boolean vanillaCanvas;
+        GeometryCache(Frame frame) {
+            key=new GeometryKey(frame);materials=new java.util.LinkedHashMap<>(frame.materials);
+            blocks=frame.seen.size();floats=frame.floatCount;normal=frame.normalCollected;recovered=frame.recoveredCollected;
+            culled=frame.culledFaces;faces=frame.floatCount/18;signature=frame.geometrySignature;vanillaCanvas=frame.usesVanillaCanvas;
+        }
+        void apply(Frame frame) {
+            frame.geometryReused=true;frame.cachedBlocks=blocks;frame.cachedNormalCollected=normal;
+            frame.cachedRecoveredCollected=recovered;frame.cachedCulledFaces=culled;
+            frame.materials.putAll(materials);frame.floatCount=floats;frame.geometrySignature=signature;
+            frame.usesVanillaCanvas=vanillaCanvas;
+        }
+    }
+    private static boolean geometryCacheEligible(Frame frame) {
+        return frame.root && frame.viewSlot==0 && frame.renderSkybox && !frame.portal && !frame.shadow && !frame.mirrored
+                && !frame.keepCombinedVertices && !LEGACY_RENDER_PATH && !CAPTURE_PATH && !SeamScan.enabled()
+                && !Boolean.getBoolean("skyboxblock.regression") && !ModCompat.irisActive()
+                && !ModCompat.DISTANT_HORIZONS && !ModCompat.IMMERSIVE_PORTALS;
+    }
+    private static void reuseGeometryIfAvailable(Frame frame) {
+        if(!frame.geometryCacheable) {if(frame.viewSlot==0)ROOT_GEOMETRY_CACHE=null;return;}
+        GeometryCache cache=ROOT_GEOMETRY_CACHE;
+        if(cache==null || !cache.key.matches(new GeometryKey(frame))) {ROOT_GEOMETRY_CACHE=null;return;}
+        cache.apply(frame);
+    }
+    private static void cacheGeometry(Frame frame) {
+        if(frame.geometryReused || !frame.geometryCacheable || frame.materials.isEmpty()) return;
+        if(SkyBlockEntity.geometryEpoch()!=frame.geometryEpoch) {ROOT_GEOMETRY_CACHE=null;return;}
+        ROOT_GEOMETRY_CACHE=new GeometryCache(frame);
+    }
+    private static void validateReusedGeometry(Frame frame) {
+        if(!frame.geometryReused)return;
+        GeometryCache cache=ROOT_GEOMETRY_CACHE;
+        if(cache!=null && frame.geometryEpoch==SkyBlockEntity.geometryEpoch()
+                && cache.key.matches(new GeometryKey(frame)))return;
+        ROOT_GEOMETRY_CACHE=null;frame.geometryReused=false;frame.cachedBlocks=0;
+        frame.cachedNormalCollected=frame.cachedRecoveredCollected=frame.cachedCulledFaces=0;
+        frame.materials.clear();frame.seen.clear();frame.floatCount=0;frame.geometrySignature=0;
+        frame.normalCollected=frame.recoveredCollected=frame.culledFaces=0;frame.usesVanillaCanvas=false;
+    }
+    static boolean reusesGeometryInView() {Frame frame=current();return frame!=null&&frame.geometryReused;}
+    private static LongOpenHashSet seenForSlot(int slot) {
+        while(SEEN_POOL.size()<=slot)SEEN_POOL.add(new LongOpenHashSet());
+        LongOpenHashSet seen=SEEN_POOL.get(slot);seen.clear();return seen;
+    }
+    private static MaterialBatch batchForSlot(int slot,dev.yg.skyboxblock.SkySkin skin) {
+        while(BATCH_POOL.size()<=slot)BATCH_POOL.add(new java.util.HashMap<>());
+        MaterialBatch batch=BATCH_POOL.get(slot).computeIfAbsent(skin,ignored -> new MaterialBatch());
+        batch.count=0;return batch;
+    }
 
     private static final class GameView {
         final boolean root;
@@ -98,6 +182,7 @@ public final class SkyWorldRenderer {
         public int floatCount,finalResolveCount;
         public int supplementColumnsVisited,supplementChunksVisited,supplementEntriesVisited;
         public int supplementDistanceCandidates,supplementFrustumRejected,supplementFrustumAccepted;
+        public int sectionCacheHits,sectionCacheRebuilds;
         int normalCollected,recoveredCollected,culledFaces,surfaceDrawCalls;
         long surfaceUploadBytes;
         public boolean drawn,finalResolved,irisFinalHook;
@@ -109,8 +194,14 @@ public final class SkyWorldRenderer {
         public String itrpBridgeFailure,referenceWorld,referenceDisplay,preViewImage,postViewImage,viewImageStage;
         public int colorAttachment;
         private float[] vertices;
+        private final LongOpenHashSet seen;
         private final boolean keepCombinedVertices;
-        private final Set<Long> seen=new HashSet<>();
+        private final long geometryEpoch;
+        private final boolean geometryCacheable;
+        boolean geometryReused;
+        boolean sectionGeometryMode;
+        private int cachedBlocks,cachedNormalCollected,cachedRecoveredCollected,cachedCulledFaces;
+        private final java.util.HashSet<SkySectionGeometryCache.SectionKey> sectionSeen=new java.util.HashSet<>();
         private final java.util.LinkedHashMap<dev.yg.skyboxblock.SkySkin,MaterialBatch> materials=new java.util.LinkedHashMap<>();
         private long cachedChunkKey=Long.MIN_VALUE;
         private LevelChunk cachedChunk;
@@ -132,16 +223,25 @@ public final class SkyWorldRenderer {
             portal=ModCompat.portalRendering(); shadow=ModCompat.irisShadowPass(); mirrored=ModCompat.mirroredPortal();
             root=GAME_VIEWS.isEmpty() ? !portal : GAME_VIEWS.peek().root;
             viewSlot=Math.max(0,GAME_VIEWS.size()-1);
+            seen=seenForSlot(viewSlot);
             viewId=++viewCounter; rootTransaction=transaction;
+            geometryEpoch=SkyBlockEntity.geometryEpoch();
+            geometryCacheable=geometryCacheEligible(this);
+            sectionGeometryMode=geometryCacheable;
+            reuseGeometryIfAvailable(this);
         }
-        public int blocks() { return seen.size(); }
+        public int blocks() { return geometryReused?cachedBlocks:seen.size(); }
         public int vertices() { return floatCount/3; }
         boolean collected(long packed) { return seen.contains(packed); }
         Iterable<dev.yg.skyboxblock.SkySkin> materialSkins() { return materials.keySet(); }
-        long[] collectedPositions() { return seen.stream().mapToLong(Long::longValue).toArray(); }
+        long[] collectedPositions() { return seen.toLongArray(); }
         private void face(dev.yg.skyboxblock.SkySkin skin,int x,int y,int z,float[] corners) {
             if(skin.texture()==null && skin.shaderMode()==0) usesVanillaCanvas=true;
-            MaterialBatch batch=materials.computeIfAbsent(skin,ignored -> new MaterialBatch());
+            MaterialBatch batch=materials.get(skin);
+            if(batch==null) {
+                batch=batchForSlot(viewSlot,skin);
+                materials.put(skin,batch);
+            }
             if(batch.count+18>batch.vertices.length)
                 batch.vertices=Arrays.copyOf(batch.vertices,Math.max(batch.vertices.length*2,batch.count+18));
             if(keepCombinedVertices) {
@@ -163,15 +263,94 @@ public final class SkyWorldRenderer {
             batch.count+=18; floatCount+=18;
         }
     }
+    private static SkySectionGeometryCache.Mesh<dev.yg.skyboxblock.SkySkin> buildSectionMesh(
+            Frame frame,SkySectionGeometryCache.SectionKey key) {
+        int chunkX=key.x(),chunkZ=key.z();
+        LevelChunk chunk=frame.level.getChunkSource().getChunkNow(chunkX,chunkZ);
+        if(chunk==null)return new SkySectionGeometryCache.Mesh<>(java.util.Map.of(),0,0);
+        java.util.LinkedHashMap<dev.yg.skyboxblock.SkySkin,FloatBuilder> grouped=new java.util.LinkedHashMap<>();
+        java.util.ArrayList<SkySectionGeometryCache.Mesh.BlockRange<dev.yg.skyboxblock.SkySkin>> ranges=new java.util.ArrayList<>();
+        int faces=0,blocks=0;
+        for(SkyBlockEntity entity:SkyBlockEntity.loadedSectionMembers(frame.level,key)) {
+            BlockPos pos=entity.getBlockPos();
+            if((pos.getX()>>4)!=key.x() || (pos.getY()>>4)!=key.y() || (pos.getZ()>>4)!=key.z())continue;
+            if(entity.isRemoved())continue;
+            var state=chunk.getBlockState(pos);
+            if(!(state.getBlock() instanceof SkyBlock skyBlock) || chunk.getBlockEntities().get(pos)!=entity
+                    || entity.getBlockState()!=state)continue;
+            dev.yg.skyboxblock.SkySkin skin=skyBlock.skin();
+            blocks++;
+            var target=grouped.computeIfAbsent(skin,ignored->new FloatBuilder());
+            int start=target.size();
+            for(Direction direction:DIRECTIONS) if(entity.shouldRenderFace(direction)) {
+                float[] corners=FACES[direction.ordinal()];
+                for(int vertex:FACE_TRIANGLES) {
+                    int o=vertex*3;
+                    target.add((pos.getX()&15)+corners[o]);
+                    target.add((pos.getY()&15)+corners[o+1]);
+                    target.add((pos.getZ()&15)+corners[o+2]);
+                }
+                faces++;
+            }
+            if(target.size()>start)ranges.add(new SkySectionGeometryCache.Mesh.BlockRange<>(pos.asLong(),skin,start,target.size()));
+        }
+        java.util.LinkedHashMap<dev.yg.skyboxblock.SkySkin,float[]> vertices=new java.util.LinkedHashMap<>();
+        grouped.forEach((skin,values)->vertices.put(skin,values.toArray()));
+        return new SkySectionGeometryCache.Mesh<>(vertices,blocks,faces,ranges);
+    }
+
+    private static final class FloatBuilder {
+        private float[] values=new float[128]; private int count;
+        int size(){return count;}
+        void add(float value){if(count==values.length)values=Arrays.copyOf(values,values.length*2);values[count++]=value;}
+        float[] toArray(){return Arrays.copyOf(values,count);}
+    }
+
+    private static int appendSectionMesh(Frame frame,SkySectionGeometryCache.SectionKey key,
+            SkySectionGeometryCache.Mesh<dev.yg.skyboxblock.SkySkin> mesh,Matrix4f clipFromCamera) {
+        int acceptedBlocks=0;
+        int originX=key.x()<<4,originY=key.y()<<4,originZ=key.z()<<4;
+        double limit=(double)frame.renderDistance*frame.renderDistance;
+        for(var range:mesh.ranges()) {
+            int bx=BlockPos.getX(range.position()),by=BlockPos.getY(range.position()),bz=BlockPos.getZ(range.position());
+            double dx=bx+.5-frame.camera.x,dy=by+.5-frame.camera.y,dz=bz+.5-frame.camera.z;
+            if(dx*dx+dy*dy+dz*dz>=limit || SkyWindowCull.outsideSidePlanes(bx,by,bz,
+                    frame.camera.x,frame.camera.y,frame.camera.z,clipFromCamera))continue;
+            if(!frame.seen.add(range.position()))continue;
+            acceptedBlocks++;
+            var skin=range.skin();float[] source=mesh.vertexDataReadOnly(skin);
+            MaterialBatch batch=frame.materials.computeIfAbsent(skin,s->batchForSlot(frame.viewSlot,s));
+            int length=range.end()-range.start();
+            if(length==0)continue;
+            if(skin.texture()==null && skin.shaderMode()==0)frame.usesVanillaCanvas=true;
+            if(batch.count+length>batch.vertices.length)batch.vertices=Arrays.copyOf(batch.vertices,Math.max(batch.vertices.length*2,batch.count+length));
+            if(frame.keepCombinedVertices && frame.floatCount+length>frame.vertices.length)
+                frame.vertices=Arrays.copyOf(frame.vertices,Math.max(frame.vertices.length*2,frame.floatCount+length));
+            for(int i=range.start();i<range.end();i+=3) {
+                int bxLocal=(int)Math.floor(source[i]),byLocal=(int)Math.floor(source[i+1]),bzLocal=(int)Math.floor(source[i+2]);
+                batch.vertices[batch.count]=SkyRenderMath.relativeGridVertex(originX+bxLocal,source[i]-bxLocal,frame.camera.x);
+                batch.vertices[batch.count+1]=SkyRenderMath.relativeGridVertex(originY+byLocal,source[i+1]-byLocal,frame.camera.y);
+                batch.vertices[batch.count+2]=SkyRenderMath.relativeGridVertex(originZ+bzLocal,source[i+2]-bzLocal,frame.camera.z);
+                if(frame.keepCombinedVertices)System.arraycopy(batch.vertices,batch.count,frame.vertices,frame.floatCount,3);
+                batch.count+=3;frame.floatCount+=3;
+            }
+        }
+        frame.culledFaces+=mesh.blocks()*DIRECTIONS.length-mesh.faces();
+        return acceptedBlocks;
+    }
+
     private SkyWorldRenderer() {}
     public static void setShader(ShaderInstance instance) { shader=instance; }
     public static void setResolveShader(ShaderInstance instance) { resolveShader=instance; }
     public static Frame lastRoot() { return lastRoot; }
+    static long currentTransaction() { return transaction; }
     public static Frame current() { return FRAMES.peek(); }
     static int viewDistanceInView() {
         Frame frame=current();
-        return frame==null ? SkyboxConfig.get().skyboxRenderDistance() : frame.renderDistance;
+        if(frame==null)return SkyboxConfig.get().skyboxRenderDistance();
+        return effectiveViewDistance(frame.renderDistance,frame.geometryReused || frame.sectionGeometryMode);
     }
+    static int effectiveViewDistance(int distance,boolean cached) {return cached?0:distance;}
     static Frame activeGameFrame() { return GAME_VIEWS.isEmpty() ? current() : GAME_VIEWS.peek().frame; }
 
     /** Called by a try/finally WrapMethod: cancellation and cross-portal extra views cannot leak scopes. */
@@ -373,8 +552,40 @@ public final class SkyWorldRenderer {
             MESH.drawSkyFaces(instance,batch.vertices,batch.count,frame);
         }
     }
+    private static void collectCachedSections(Frame frame) {
+        double limit=(double)frame.renderDistance*frame.renderDistance;
+        var sections=SkyBlockEntity.loadedSectionsNear(frame.level,frame.camera.x,frame.camera.z,frame.renderDistance);
+        var clipFromCamera=new Matrix4f(frame.projection).mul(frame.view);
+        frame.supplementDistanceCandidates=sections.size();
+        frame.supplementFrustumRejected=0;frame.supplementFrustumAccepted=0;
+        for(var key:sections) {
+            if(frame.sectionSeen.contains(key))continue;
+            double distanceX=Math.max(0,Math.max((key.x()<<4)-frame.camera.x,frame.camera.x-((key.x()<<4)+16)));
+            double distanceY=Math.max(0,Math.max((key.y()<<4)-frame.camera.y,frame.camera.y-((key.y()<<4)+16)));
+            double distanceZ=Math.max(0,Math.max((key.z()<<4)-frame.camera.z,frame.camera.z-((key.z()<<4)+16)));
+            if(distanceX*distanceX+distanceY*distanceY+distanceZ*distanceZ>=limit)continue;
+            int minX=key.x()<<4,minY=key.y()<<4,minZ=key.z()<<4;
+            if(SkyWindowCull.outsideSidePlanesAabb(minX,minY,minZ,minX+16,minY+16,minZ+16,
+                    frame.camera.x,frame.camera.y,frame.camera.z,clipFromCamera)) {frame.supplementFrustumRejected++;continue;}
+            frame.supplementFrustumAccepted++;
+            var mesh=SECTION_GEOMETRY_CACHE.get(frame.level,key);
+            if(mesh==null) {
+                mesh=buildSectionMesh(frame,key); SECTION_GEOMETRY_CACHE.put(frame.level,key,mesh);
+                frame.sectionCacheRebuilds++;
+            } else frame.sectionCacheHits++;
+            int acceptedBlocks=appendSectionMesh(frame,key,mesh,clipFromCamera);
+            frame.normalCollected+=acceptedBlocks;
+            frame.sectionSeen.add(key);
+        }
+        frame.supplementColumnsVisited=0;frame.supplementChunksVisited=sections.size();
+        frame.supplementEntriesVisited=sections.size(); // these are section keys, not entity visits
+        SkyRenderPerf.supplement(frame.root,new dev.yg.skyboxblock.SkyBlockSpatialIndex.VisitStats(
+                0,sections.size(),sections.size(),0),sections.size(),frame.supplementFrustumRejected,frame.supplementFrustumAccepted);
+    }
+
     /** Loaded sky windows missed by renderer lists; query only occupied chunk buckets near this view. */
     private static void collectSkippedSkyBlocks(Frame frame) {
+        if(frame.sectionGeometryMode) { collectCachedSections(frame); return; }
         int distance=frame.renderDistance;
         double limit=(double)distance*distance;
         boolean allowSideCull = !frame.portal && !frame.mirrored && !ModCompat.irisActive();
@@ -408,6 +619,7 @@ public final class SkyWorldRenderer {
     public static void collect(SkyBlockEntity block) { collect(block,false); }
     private static void collect(SkyBlockEntity block,boolean recovered) {
         Frame frame=current();
+        if(frame!=null && (frame.geometryReused || frame.sectionGeometryMode))return;
         BlockCollectionDiagnostics.collect(frame,block);
         if (frame==null || !frame.renderSkybox || frame.shadow || frame.drawn || frame.level==null || block.getLevel()!=frame.level) return;
         var pos=block.getBlockPos();
@@ -445,11 +657,13 @@ public final class SkyWorldRenderer {
     public static void drawOpaque() {
         Frame frame=current();
         if (frame==null || frame.drawn || frame.shadow || frame.level==null) return;
-        if (frame.renderSkybox) {
+        validateReusedGeometry(frame);
+        if (frame.renderSkybox && !frame.geometryReused) {
             try (var timing=SkyRenderPerf.cpuSpan(SkyRenderPerf.Stage.SUPPLEMENT,frame.root)) {
                 collectSkippedSkyBlocks(frame);
             }
         }
+        cacheGeometry(frame);
         frame.drawn=true;
         if(frame.root && frame.floatCount==0) SkyTemporalEdgeMask.idle();
         BlockCollectionDiagnostics.opaque(frame);
@@ -658,7 +872,8 @@ public final class SkyWorldRenderer {
             MESH.close(); SkyCoverage.release(); SkyExposureMeter.release(); ItrpSkyBridge.release(); PortalViewCapture.release();
             VanillaSkyScene.release(); SkyVanillaClouds.release(); SkyTemporalEdgeMask.release(); SkySurfaceLayer.release();
         }
-        FRAMES.clear(); GAME_VIEWS.clear(); lastRoot=null;
+        FRAMES.clear(); GAME_VIEWS.clear(); lastRoot=null; ROOT_GEOMETRY_CACHE=null;
+        SEEN_POOL.clear();BATCH_POOL.clear();
         if(ModCompat.DISTANT_HORIZONS) DistantSkyDepth.clear();
     }
     public static final float[][] FACES=new float[6][];

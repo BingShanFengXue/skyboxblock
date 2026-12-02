@@ -10,13 +10,21 @@ public final class SkyWindowCull {
     public static boolean outsideSidePlanes(int blockX, int blockY, int blockZ,
                                             double cameraX, double cameraY, double cameraZ,
                                             Matrix4fc clipFromCamera) {
+        return outsideSidePlanes(blockX,blockY,blockZ,blockX+1,blockY+1,blockZ+1,
+                cameraX,cameraY,cameraZ,clipFromCamera);
+    }
+
+    /** AABB side-plane test; all eight corners must lie beyond one plane before rejecting. */
+    public static boolean outsideSidePlanes(int minX,int minY,int minZ,int maxX,int maxY,int maxZ,
+                                            double cameraX,double cameraY,double cameraZ,
+                                            Matrix4fc clipFromCamera) {
         if (clipFromCamera == null || !Double.isFinite(cameraX) || !Double.isFinite(cameraY)
                 || !Double.isFinite(cameraZ)) return false;
         boolean left = true, right = true, bottom = true, top = true;
         for (int corner = 0; corner < 8; corner++) {
-            double x = blockX + ((corner & 1) == 0 ? 0D : 1D) - cameraX;
-            double y = blockY + ((corner & 2) == 0 ? 0D : 1D) - cameraY;
-            double z = blockZ + ((corner & 4) == 0 ? 0D : 1D) - cameraZ;
+            double x = ((corner & 1) == 0 ? minX : maxX) - cameraX;
+            double y = ((corner & 2) == 0 ? minY : maxY) - cameraY;
+            double z = ((corner & 4) == 0 ? minZ : maxZ) - cameraZ;
             double cx = clipFromCamera.m00() * x + clipFromCamera.m10() * y
                     + clipFromCamera.m20() * z + clipFromCamera.m30();
             double cy = clipFromCamera.m01() * x + clipFromCamera.m11() * y

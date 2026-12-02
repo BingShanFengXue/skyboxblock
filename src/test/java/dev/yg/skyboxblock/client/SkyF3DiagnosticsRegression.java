@@ -39,6 +39,14 @@ public final class SkyF3DiagnosticsRegression {
                 List.of("skyboxblock:galaxy_sky_block","skyboxblock:galaxy_sky_block","example:one","example:two","example:four"),
                 300,4,80,1744,3,2048,10,22,330,"pack",true,true,true,true,true,false,
                 "adapter-failed\n§creflection-detail-abcdefghijklmnopqrstuvwxyz-1234567890","",statistics);
+        var cache=new SkyF3Diagnostics.CompletedSnapshotCache();
+        Object world=new Object(),otherWorld=new Object();
+        cache.publish(world,7,snapshot);
+        check(cache.get(world,7)==snapshot,"completed snapshot is visible for its transaction");
+        check(cache.get(world,8)==snapshot&&cache.get(world,9)==snapshot&&cache.get(world,12)==snapshot,
+                "several consecutive incomplete root transactions keep the last completed snapshot");
+        check(cache.get(world,6)==null,"a snapshot from a future transaction is rejected");
+        check(cache.get(otherWorld,12)==null&&cache.get(world,12)==null,"world switch clears the prior world's snapshot");
         List<String> rows=SkyF3Diagnostics.format(snapshot,english);
         List<String> chineseRows=SkyF3Diagnostics.format(snapshot,chinese);
         check(rows.size()==8 && rows.get(0).equals("[skyboxblock] Skybox ON (server) · RD 512 (JVM)"),"English F3 settings are localized and prefixed");
@@ -46,6 +54,22 @@ public final class SkyF3DiagnosticsRegression {
         for(String line:rows)check(line.startsWith("[skyboxblock] "),"each English F3 line has the requested prefix");
         for(String line:chineseRows)check(line.startsWith("[skyboxblock] "),"each Chinese F3 line has the requested prefix");
         check(rows.get(1).startsWith("[skyboxblock] ROOT #0 FINAL 1920x1080 S 0.50/0.50"),"actual view identifier, target and raster scale");
+        var reusableColumn=new java.util.ArrayList<>(List.of("vanilla top","[skyboxblock] stale","vanilla detail","[skyboxblock] stale"));
+        var freshRows=List.of("[skyboxblock] current","[skyboxblock] detail");
+        var replaced=SkyF3Diagnostics.replaceRows(reusableColumn,freshRows);
+        check(replaced.equals(List.of("vanilla top","vanilla detail","[skyboxblock] current","[skyboxblock] detail")),
+                "repeated F3 extraction replaces stale mod rows without changing vanilla lines");
+        check(SkyF3Diagnostics.replaceRows(replaced,freshRows).equals(replaced),"repeated extraction is idempotent");
+        var cachedSnapshot=new SkyF3Diagnostics.Snapshot(
+                true,true,512,"JVM","ROOT",0,"CACHED",2,1,1920,1080,.5f,.5f,.0002f,-.0003f,
+                List.of("skyboxblock:galaxy_sky_block"),300,4,80,1744,1,0,0,0,0,
+                "pack",true,true,true,true,true,false,"","",statistics);
+        var cachedEnglish=SkyF3Diagnostics.format(cachedSnapshot,english);
+        var cachedChinese=SkyF3Diagnostics.format(new SkyF3Diagnostics.Snapshot(
+                true,true,512,"JVM","ROOT",0,"CACHED",2,1,1920,1080,.5f,.5f,.0002f,-.0003f,
+                List.of("skyboxblock:galaxy_sky_block"),300,4,80,1744,1,0,0,0,0,
+                "pack",true,true,true,true,true,false,"","",statistics),chinese);
+        check(cachedEnglish.get(1).contains("CACHED")&&cachedChinese.get(1).contains("网格缓存复用"),"F3 identifies a static mesh cache hit in both locales");
         check(rows.get(2).contains("BE 300 +4") && rows.get(2).contains("80/-1744"),"show normal, recovered, emitted and culled independently");
         check(rows.get(3).contains("10/22/330") && rows.get(3).contains("PORTAL#2") && rows.get(3).contains("SHADOW#1"),"index work and observed subview slots");
         check(rows.get(4).equals("[skyboxblock] Styles galaxy_sky_block, example:one, example:two"),"English styles are separated and de-duplicated");

@@ -50,6 +50,16 @@ public final class SkyboxF3DiagnosticsRegression {
         check(englishLines.get(3).contains("PORTAL#2") && englishLines.get(3).contains("SHADOW#1")
                 && chineseLines.get(3).contains("传送门#2") && chineseLines.get(3).contains("阴影#1"), "localized portal and shadow slots");
         check(chineseLines.get(1).startsWith("[skyboxblock] 风格 sky_block、some_very_long_c~、black 等 1 种"), "localized style heading and separator");
+        var cachedLines=SkyboxF3Diagnostics.format(snapshot(true,false,false,List.of(),"CACHED"),-1,-1,english);
+        check(cachedLines.get(4).contains("CACHED"),"F3 labels a static-geometry cache hit separately from an opaque rebuild");
+        var reusedLines=new ArrayList<>(List.of("vanilla top","[skyboxblock] stale","vanilla detail","[skyboxblock] stale"));
+        var currentDiagnostics=List.of("[skyboxblock] current","[skyboxblock] detail");
+        SkyboxF3Diagnostics.replaceLines(reusedLines,currentDiagnostics);
+        check(reusedLines.equals(List.of("vanilla top","vanilla detail","[skyboxblock] current","[skyboxblock] detail")),
+                "reused extraction list replaces stale mod rows without changing vanilla rows");
+        SkyboxF3Diagnostics.replaceLines(reusedLines,currentDiagnostics);
+        check(reusedLines.equals(List.of("vanilla top","vanilla detail","[skyboxblock] current","[skyboxblock] detail")),
+                "repeated extractLines invocation adds no duplicate rows");
         String key="skyboxblock.skyboxRenderDistance", previous=System.getProperty(key);
         try {
             System.clearProperty(key);
@@ -101,8 +111,11 @@ public final class SkyboxF3DiagnosticsRegression {
     }
 
     private static SkyboxF3Diagnostics.Snapshot snapshot(boolean root, boolean portal, boolean shadow, List<String> styles) {
+        return snapshot(root,portal,shadow,styles,"FINAL");
+    }
+    private static SkyboxF3Diagnostics.Snapshot snapshot(boolean root,boolean portal,boolean shadow,List<String> styles,String drawStatus) {
         return new SkyboxF3Diagnostics.Snapshot(root,portal,shadow,0,1,true,"SERVER",256,"JVM",styles,styles.size(),
-                1,2,3,15,1,2,4,true,true,false,false,"SKIP","reason","FINAL","",1280,720,1,1,0,0,
+                1,2,3,15,1,2,4,true,true,false,false,"SKIP","reason",drawStatus,"",1280,720,1,1,0,0,
                 3,72,new SkyboxF3Diagnostics.Percentiles(1_000_000,2_000_000,3_000_000,20));
     }
 

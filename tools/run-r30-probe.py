@@ -71,7 +71,7 @@ class ProcessMemory:
 
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--profile',choices=['vanilla','iris','dh','iris-dh'],default='dh')
+    p.add_argument('--profile',choices=['vanilla','sodium','iris','dh','iris-dh'],default='dh')
     p.add_argument('--mode',choices=['smoke','dynamic','performance'],default='dynamic')
     p.add_argument('--label',required=True)
     p.add_argument('--jar',type=Path,default=ROOT/'build/libs/skyboxblock-1.0.2-test.8.jar')

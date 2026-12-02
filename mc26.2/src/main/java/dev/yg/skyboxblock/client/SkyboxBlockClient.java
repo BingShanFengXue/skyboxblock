@@ -2,6 +2,7 @@ package dev.yg.skyboxblock.client;
 
 import dev.yg.skyboxblock.SkyboxBlockMod;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 
 /**
@@ -17,6 +18,14 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
  */
 public final class SkyboxBlockClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
+        ClientChunkEvents.CHUNK_LOAD.register((world,chunk) -> {
+            SkySectionGeometryCache.invalidateChunk(world,chunk.getPos().x(),chunk.getPos().z());
+            dev.yg.skyboxblock.SkyBlockEntity.invalidateFaceVisibility();
+        });
+        ClientChunkEvents.CHUNK_UNLOAD.register((world,chunk) -> {
+            SkySectionGeometryCache.invalidateChunk(world,chunk.getPos().x(),chunk.getPos().z());
+            dev.yg.skyboxblock.SkyBlockEntity.invalidateFaceVisibility();
+        });
         BlockEntityRenderers.register(SkyboxBlockMod.SKY_BLOCK_ENTITY, context -> new SkyBlockEntityRenderer());
         SkyboxRegistryManifestClient.register();
         SkyboxServerState.register();

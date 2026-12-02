@@ -92,6 +92,7 @@
   "skyboxblock.debug.f3.phase_hidden": "已隐藏",
   "skyboxblock.debug.f3.phase_no_pass": "未执行绘制",
   "skyboxblock.debug.f3.phase_empty": "无几何",
+  "skyboxblock.debug.f3.phase_cached": "网格缓存复用",
   "skyboxblock.debug.f3.phase_final": "最终合成",
   "skyboxblock.debug.f3.phase_coverage": "归属遮罩",
   "skyboxblock.debug.f3.phase_opaque": "不透明绘制",
