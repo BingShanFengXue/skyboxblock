@@ -12,7 +12,7 @@
 - 核验r1的配置键异常[原报告](<../build/reports/ip-r23-basic-baseline-assessment-20261019-r1.json>)保留：IP序列化会丢弃launcher的crossPortalView/clipping/depthClamp旧别名；r2按enableCrossPortalView/enableClippingMechanism/useDepthClampForPortalRendering实际字段逐项核对，实际均true，不声称旧别名被采纳。兼容模式键本身为真实字段且已生效。
 - 两个basic运行各4条原样保留的chunkloading ERROR、fatal/thread=0；进程成功与几何通过分开报告。
 
-按[本轮边界](<IP-STAGE-SCOPE-2026-10-19.md>)，基础普通基线仍红，本轮到此停止工程扩展：不继续basic empty/sky，不以同目录冒充三组，不再改生产渲染、不放宽oracle、不追加无边界调试。随后冻结证据并派全新GPT6.1SOL独立审计。**ITRP+IP兼容未获验收；旋转、缩放、嵌套、跨维度及完整动态DH均未验证。正式release仍未接受。**
+按[本轮边界](<IP-STAGE-SCOPE-2026-10-19.md>)，基础普通基线仍红，本轮到此停止工程扩展：不继续basic empty/sky，不以同目录冒充三组，不再改生产渲染、不放宽oracle、不追加无边界调试。随后冻结证据并派全新GPT-6.1-sol独立审计。**ITRP+IP兼容未获验收；旋转、缩放、嵌套、跨维度及完整动态DH均未验证。正式release仍未接受。**
 
 ---
 

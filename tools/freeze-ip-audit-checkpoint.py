@@ -75,7 +75,7 @@ def main():
     subject = dict(schemaVersion=1, kind="engineering-checkpoint-audit-subject", projectAuthor="Bing6512",
         frozenAt=datetime.now().astimezone().isoformat(), producerSessionId=os.environ.get("DSH_SESSION_ID"),
         releaseAccepted=False, releaseMatrixReady=False,
-        scope="End bounded IP testing and basic compatibility attempt, then fresh independent GPT6.1SOL audit; no further engineering expansion.",
+        scope="End bounded IP testing and basic compatibility attempt, then fresh independent GPT-6.1-sol audit; no further engineering expansion.",
         distinction="Not a release acceptance matrix or archive-test5 bypass. Current source includes R24 read-only diagnostics; R23 frozen sources and binary remain separate authoritative artifacts.",
         knownOpen=["R23 native core first five high-wall scenes missing sky and ordinary backing; R24 diagnostic replay did not reproduce, not fixed",
             "Controlled full settled transparency has three strict removed-world-restored failures; no waiver",

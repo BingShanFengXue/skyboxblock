@@ -6,6 +6,7 @@ uniform sampler2D DistantDepth;
 uniform sampler2D ForegroundHistory;
 uniform int ForegroundHistoryEnabled;
 uniform int CoverageEnabled;
+uniform int IndependentCoverageDepth;
 uniform int SurfaceLayer;
 uniform int DistantDepthEnabled;
 uniform int ForegroundEdgeGuard;
@@ -50,7 +51,12 @@ void main() {
     vec2 zGradient = vec2(dFdx(gl_FragCoord.z), dFdy(gl_FragCoord.z));
     float slope = abs(zGradient.x) + abs(zGradient.y);
     float tolerance = 0.000002 + slope / max(min(DepthUvTransform.x, DepthUvTransform.y), 0.01);
-    if (gl_FragCoord.z > sceneDepth + tolerance) {
+    float ownerDepth = CoverageEnabled != 0 ? materialOwner.x : gl_FragCoord.z;
+    if (IndependentCoverageDepth != 0) {
+        // Generic Iris packs retain their original world depth; coverage owns the sky-surface depth.
+        // Standard depth: nearer foreground geometry has the smaller value.
+        if (sceneDepth + tolerance < ownerDepth) discard;
+    } else if (gl_FragCoord.z > sceneDepth + tolerance) {
         // At a folded sky surface the low-res sample may belong to ANOTHER sky face.
         // Accept only its exact early sky-depth fingerprint; any later foreground depth still wins.
         vec2 ownSky = texture(SkyCoverage, depthUv).rg;
@@ -67,6 +73,7 @@ void main() {
             float tapDepth = texture(WorldDepth, tap).r;
             float faceDepth = gl_FragCoord.z + dot(zGradient, vec2(gx, gy) / max(DepthUvTransform.xy, vec2(0.01)));
             if (faceDepth > tapDepth + tolerance) {
+                if (IndependentCoverageDepth != 0) discard;
                 vec2 ownSky = texture(SkyCoverage, tap).rg;
                 if (CoverageEnabled == 0 || ownSky.y < 0.5 || abs(tapDepth - ownSky.x) > 0.00000012) discard;
             }

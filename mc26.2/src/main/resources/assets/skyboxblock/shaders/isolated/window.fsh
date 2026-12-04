@@ -20,6 +20,7 @@ uniform int Pass;
 uniform int Style;
 uniform int Material;
 uniform int ItrpMaterial;
+uniform int IndependentCoverageDepth;
 layout(location=0) out vec4 fragColor;
 layout(location=1) out vec4 SkySolidData;
 layout(location=2) out vec4 SkyNormalData;
@@ -56,11 +57,11 @@ void main() {
         // Exact opaque provenance, not a generic "some sky depth" fingerprint. Foreground entities,
         // terrain, translucent depth writers and Iris hands win before the final color restoration.
         float tolerance=max(1e-7,abs(dFdx(gl_FragCoord.z))+abs(dFdy(gl_FragCoord.z)));
-        // All faces of the SAME material sample the same infinite direction. TAA jitter can map
-        // an edge pixel to a different-depth face in that material's batch. Requiring this triangle's
-        // depth would leave temporal cracks. The material owner AND live world depth already prove
-        // nearest-surface ownership; a different material/foreground/hand still fails those checks.
-        if(abs(depth-owner.x)>tolerance) discard;
+        if(IndependentCoverageDepth!=0) {
+            // Generic Iris packs keep their original world depth; sky coverage owns a private depth target.
+            // Reverse-Z: nearer world geometry has a greater depth value and occludes this surface.
+            if(depth>owner.x+tolerance) discard;
+        } else if(abs(depth-owner.x)>tolerance) discard;
         if(TransparentGuard!=0) {
             vec4 before=texture(TransBefore,depthUv),after=texture(TransAfter,depthUv);
             vec4 change=abs(after-before);

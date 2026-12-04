@@ -17,6 +17,7 @@
     {"name":"RasterJitter","type":"float","count":2,"values":[0,0]},
     {"name":"DepthUvTransform","type":"float","count":4,"values":[1,1,0,0]},
     {"name":"CoverageEnabled","type":"int","count":1,"values":[0]},
+    {"name":"IndependentCoverageDepth","type":"int","count":1,"values":[0]},
     {"name":"SurfaceLayer","type":"int","count":1,"values":[0]},
     {"name":"DistantDepthEnabled","type":"int","count":1,"values":[0]},
     {"name":"ForegroundEdgeGuard","type":"int","count":1,"values":[0]},

@@ -71,6 +71,12 @@ public final class SkyWindowCoreRegression {
         check(SkyWindowRenderer.effectiveViewDistance(256,true)==0,"cached geometry suppresses redundant BER extraction");
         check(SkyWindowRenderer.effectiveViewDistance(256,false,true)==0,"section-managed root miss suppresses vanilla per-BE dispatch");
         check(SkyWindowRenderer.effectiveViewDistance(256,false,false)==256,"compatibility/secondary views retain configured entity range");
+        var uploadBatch=new SkyWindowRenderer.PositionBatch(18);uploadBatch.count=18;long uploadRevision=uploadBatch.revision;
+        check(!uploadBatch.needsUpload(uploadRevision,18),"unchanged material batch reuses its uploaded VBO");
+        uploadBatch.clear();
+        check(uploadBatch.needsUpload(uploadRevision,18),"rebuilt material batch invalidates its uploaded VBO");
+        check(SkyWindowRenderer.shouldCaptureLateTransparency(false),"native/DH final target may refresh the late transparency snapshot");
+        check(!SkyWindowRenderer.shouldCaptureLateTransparency(true),"Iris keeps its matching translucent-FBO before/after snapshots at finalizeLevelRendering");
         worldTargetValidation();
         lateTransparencySnapshotValidation();
         lateTransparencyHookOrder();
@@ -160,7 +166,7 @@ public final class SkyWindowCoreRegression {
                             if(name.equals("beforeIrisComposite"))itrp[0]=true;
                         }
                         if(name.equals("drawWindowPositions")&&owner.equals("dev/yg/skyboxblock/client/SkyGlProgram")
-                                &&method.equals("drawPositions")&&d.equals("([FI)V"))xyz[0]=true;
+                                &&method.equals("drawPositions")&&d.equals("(Ldev/yg/skyboxblock/client/SkyWindowRenderer$PositionBatch;)Z"))xyz[0]=true;
                     }
                 };
             }
@@ -172,7 +178,7 @@ public final class SkyWindowCoreRegression {
         final boolean[] interleavedNineFloatPath=falseArray();
         readClass("dev/yg/skyboxblock/client/SkyGlProgram",new ClassVisitor(Opcodes.ASM9){
             @Override public MethodVisitor visitMethod(int access,String name,String desc,String sig,String[] ex){
-                if(name.equals("drawPositions")&&desc.equals("([FI)V"))return new MethodVisitor(Opcodes.ASM9){
+                if(name.equals("drawPositions")&&desc.equals("(Ldev/yg/skyboxblock/client/SkyWindowRenderer$PositionBatch;)Z"))return new MethodVisitor(Opcodes.ASM9){
                     @Override public void visitMethodInsn(int op,String owner,String method,String d,boolean iface){
                         if(owner.equals("org/lwjgl/opengl/GL15")&&method.equals("glBufferData"))positionUpload[0]=true;
                         if(owner.equals("org/lwjgl/opengl/GL20")&&method.equals("glVertexAttribPointer"))positionPointer[0]=true;

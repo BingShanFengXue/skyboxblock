@@ -88,7 +88,14 @@ final class SkyboxF3Diagnostics {
             String id=raw.startsWith("skyboxblock:")?raw.substring("skyboxblock:".length()):raw;
             if(styles.contains(id)) continue;
             if(styles.size()==3) break;
-            styles.add(shortText(id,17));
+            String styleKey="skyboxblock.debug.f3.style_"+id;
+            String name=tr(translate,styleKey);
+            if(name.equals(styleKey)) {
+                String blockKey="block.skyboxblock."+id;
+                name=tr(translate,blockKey);
+                if(name.equals(blockKey))name=id;
+            }
+            styles.add(shortText(name,17));
         }
         String styleSummary=styles.isEmpty()?"-":String.join(separator,styles);
         if(s.styleCount()>styles.size() && !styles.isEmpty())
@@ -178,6 +185,7 @@ final class SkyboxF3Diagnostics {
             case "hidden" -> "skyboxblock.debug.f3.reason_hidden";
             case "no faces" -> "skyboxblock.debug.f3.reason_no_faces";
             case "no Iris pack" -> "skyboxblock.debug.f3.reason_no_iris_pack";
+            case "pack/Iris not verified" -> "skyboxblock.debug.f3.reason_pack_not_verified";
             case "final not reached" -> "skyboxblock.debug.f3.reason_final_not_reached";
             case "opaque shader missing" -> "skyboxblock.debug.f3.reason_opaque_shader";
             case "opaque target unavailable" -> "skyboxblock.debug.f3.reason_opaque_target";

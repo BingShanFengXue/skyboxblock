@@ -8,7 +8,7 @@
 - [源码 JAR](../build/libs/skyboxblock-1.0.4-test.1-r35-sources.jar)
 - [完整中文指令手册](VANILLA-ENVIRONMENT-ATTRIBUTES.md)
 - [属性规格、来源及版本适配差异](ENVIRONMENT-ATTRIBUTES-R35-SPEC-2026-10-31.md)
-- [独立 GPT6.1SOL 命令边界复审](INDEPENDENT-R35-COMMAND-REVIEW-2026-10-31.md)
+- [独立 GPT-6.1-sol 命令边界复审](INDEPENDENT-R35-COMMAND-REVIEW-2026-10-31.md)
 - [最终机器可读汇总](../build/reports/r35-final-validation.json)
 - [实际截图四环境对照](screenshots/r35-environment-comparison-20261031.png)
 

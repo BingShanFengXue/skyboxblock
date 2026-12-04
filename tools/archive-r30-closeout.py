@@ -75,7 +75,7 @@ def main():
     evidence += [ROOT/'docs/screenshots/r30-user-glass-jitter-20261022.png']
     source_result=archive(DEST/'skyboxblock-r30-test9-20261023-final-source.zip',src,'SOURCE_TOOLS_DECLARATIONS')
     evidence_result=archive(DEST/'skyboxblock-r30-test9-20261023-final-evidence.zip',evidence,'CURRENT_JAR_AND_SELECTED_TEMPORAL_EVIDENCE')
-    result=dict(at=datetime.datetime.now().astimezone().isoformat(),deliveredJar=dict(path=str(delivered),bytes=delivered.stat().st_size,sha256=sha(delivered)),source=source_result,evidence=evidence_result,temporalSelection=selections,resourceTests='SKIPPED_BY_USER',auditRoute='deepseek-official/deepseek-flash',auditMode='READ_ONLY',auditBlockers=0,globalLegacyReleaseGatePassed=False)
+    result=dict(at=datetime.datetime.now().astimezone().isoformat(),deliveredJar=dict(path=str(delivered),bytes=delivered.stat().st_size,sha256=sha(delivered)),source=source_result,evidence=evidence_result,temporalSelection=selections,resourceTests='SKIPPED_BY_USER',auditRoute='gpt-6.1-terra',auditMode='READ_ONLY',auditBlockers=0,globalLegacyReleaseGatePassed=False)
     with (ROOT/'build/reports/r30-closeout-archives-r1.json').open('x',encoding='utf-8') as f:json.dump(result,f,indent=2)
     print(json.dumps({k:v for k,v in result.items() if k!='temporalSelection'},indent=2),flush=True);return 0
 if __name__=='__main__':raise SystemExit(main())

@@ -483,9 +483,9 @@ environment.visual/has_sky_occluder=true
 | 主代理 | `client/SkyDisplayState.java` | 把这些值聚合进显示快照（只读快照，别在里面读 `Properties`）；`sunAngle/moonAngle/starAngle` 与 `skyColor/fogColor/cloudColor(argb)/starBrightness/hasSkyOccluder` |
 | 主代理 | `client/VanillaSkyScene.java` | 三个角度解耦；云色改 ARGB；`has_sky_occluder` 下半球用雾色 + 可关；天空雾 `FogStart/End` 可被 `sky_fog_end_distance` 覆盖 |
 | 主代理 | `client/SkyVanillaClouds.java` | `cloud_height` 换算（§4.1）；`cloud_color` alpha=0 时早退（不建网格、不写深度）；`cloud_fog_end_distance` 与 `vanillaCloudFadeEnd` 同源 |
-| 另一 DeepSeek | `client/SkyEnvironment.java`（新） | 属性表（ID/类型/范围/默认/解析/格式化）、别名解析、`auto` 语义 |
-| 另一 DeepSeek | `client/SkyboxConfig.java` | 持久化（单键单一字段，§7）、与旧键同源、JVM 覆盖 |
-| 另一 DeepSeek | `client/SkyboxCommands.java` | 命令树（§6）、TAB 补全、错误码 |
+| 另一 GPT-6.1-terra | `client/SkyEnvironment.java`（新） | 属性表（ID/类型/范围/默认/解析/格式化）、别名解析、`auto` 语义 |
+| 另一 GPT-6.1-terra | `client/SkyboxConfig.java` | 持久化（单键单一字段，§7）、与旧键同源、JVM 覆盖 |
+| 另一 GPT-6.1-terra | `client/SkyboxCommands.java` | 命令树（§6）、TAB 补全、错误码 |
 
 **接口建议**（降低两边扯皮）：`SkyEnvironment` 只暴露
 `boolean isAuto(String id)`、`float getFloat(String id)`、`int getArgb(String id)`、

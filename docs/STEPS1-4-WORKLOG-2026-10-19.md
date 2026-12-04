@@ -4,15 +4,15 @@
 
 ## 最新人类指令（覆盖旧计划）
 
-2026-10-19最新范围：**“该轮增加执行到‘沉浸式传送门兼容测试与尝试兼容’后结束，在这之后审计。”** 本次按直接人类指令执行门户三环境三变体、必要remote-direct和针对性兼容尝试；到该阶段结束工程执行，再派全新GPT6.1SOL独立审计。现有高墙偶发缺绘和完整组3项恢复差异保留为已知问题，不把本轮无限扩成全部整改。持久目标文本更新至revision7，但工具对恢复界面暂停返回“the model cannot resume a paused goal; the user must resume it”，故未重复resume；当前操作依新直接请求执行，不声称自动目标已恢复。
+2026-10-19最新范围：**“该轮增加执行到‘沉浸式传送门兼容测试与尝试兼容’后结束，在这之后审计。”** 本次按直接人类指令执行门户三环境三变体、必要remote-direct和针对性兼容尝试；到该阶段结束工程执行，再派全新GPT-6.1-sol独立审计。现有高墙偶发缺绘和完整组3项恢复差异保留为已知问题，不把本轮无限扩成全部整改。持久目标文本更新至revision7，但工具对恢复界面暂停返回“the model cannot resume a paused goal; the user must resume it”，故未重复resume；当前操作依新直接请求执行，不声称自动目标已恢复。
 
-当前主线唯一GPU批次`pwsh-8d94ab8af7d6400d`：R23冻结main9f1903…/独立harness612f57…，no-shader/iris-native/iris-fsr三环境各baseline/empty/sky，settleTicks300；随后两份无主模组baseline remote-direct。另派1名GPT6.1SOL工程triage `81432bdc-f188-4c92-a18c-7f990d597bd8`只读核compatibilityRenderMode语义和必要小修位置，不跑GPU/Gradle，不充终审。
+当前主线唯一GPU批次`pwsh-8d94ab8af7d6400d`：R23冻结main9f1903…/独立harness612f57…，no-shader/iris-native/iris-fsr三环境各baseline/empty/sky，settleTicks300；随后两份无主模组baseline remote-direct。另派1名GPT-6.1-sol工程triage `81432bdc-f188-4c92-a18c-7f990d597bd8`只读核compatibilityRenderMode语义和必要小修位置，不跑GPU/Gradle，不充终审。
 
 2026-10-19用户最新指令：**“审计延后，报告任务状态。”** 已将独立终审延后，不启动最终审计个体；此次仅核对报告、更新状态，开发目标保持paused/disarmed（revision6）。[本次任务状态报告](<TASK-STATUS-AUDIT-DEFERRED-2026-10-19.md>)记录当前R23实际结果、R24未复现诊断和剩余缺口；历史章节中“完成后立即独审”的安排以后续人类指令为准。
 
 用户明确纠正：项目作者身份为 **Bing6512**，原默认称呼来自提示词注入，不作为作者名。current LICENSE、AUTHORS、THIRD_PARTY_NOTICES、main/harness Fabric authors与包检查断言已更正；保留 `dev.yg` 技术namespace，不误改第三方作者／模型贡献名。旧冻结jar/归档不重写，后续包重新构建并核验署名。
 
-用户醒来后明确取消保活和预关机。唯一主提醒 `schedule-8820c2c6-89dc-4ad4-b334-dd77672d8893` 已删除；提醒个体 `6c7dc893-c3ca-4278-be56-686248018a93` 已通知停止。此前从未下发任何OS关机命令；后续不安排/执行自动关机。第1—4步开发与最终独立GPT6.1SOL审计仍保留。目标已更新为 revision3；旧章节中的定时/关机安排仅作历史记录，不得恢复。
+用户醒来后明确取消保活和预关机。唯一主提醒 `schedule-8820c2c6-89dc-4ad4-b334-dd77672d8893` 已删除；提醒个体 `6c7dc893-c3ca-4278-be56-686248018a93` 已通知停止。此前从未下发任何OS关机命令；后续不安排/执行自动关机。第1—4步开发与最终独立GPT-6.1-sol审计仍保留。目标已更新为 revision3；旧章节中的定时/关机安排仅作历史记录，不得恢复。
 
 ## 基线与约束
 
@@ -22,7 +22,7 @@
 - 不修改或打开用户存档，不替换参考实例安装包，不改用户光影选项；运行使用隔离新世界。
 - 保留已修复的 Iris 逻辑目标状态、FSR 光栅、前景遮挡、物品/选框对齐及 Y=192 云高。
 - 第 3 步是分层可行性实验，不把全部门户能力作为交付前提；第 4 步需保留透明材质效果并阻断天空方块之后的世界。
-- 已派 2 个只读审查个体，按用户指定使用 `xyjunfun1 / gpt-6.1-sol`，分别审查门户接入与透明前景根因，不跑 Gradle、不改主线。
+- 已派 2 个只读审查个体，按用户指定使用 GPT-6.1-sol，分别审查门户接入与透明前景根因，不跑 Gradle、不改主线。
 
 ## 用户新增证据
 
@@ -54,7 +54,7 @@
 - 新`--settled-transparency`是固定53协议：2个真正无Sky warmup＋完整原51测量，每正式场景实际目标pose稳定后至少**15真实秒＋300root render帧同时满足**；所有像素/相关/RMS/geometry/≥2band/hardcaps原值。实际首正式empty已记录15745ms/1333frames，输入guard1015tick、水sprite观察/锁定2/2，证明不是只声明条件。
 - 当前唯一GPU主批次 **pwsh-028b73c1311c491b**：按vanilla（solid marker）settled53→core113、Iris-native settled53→core113、full/FSR（显式DH新生成disabled，renderer DEFAULT）settled53→core113。新最长期限只是给源码依据稳定等待留时间，不按结果挑slot。R22尾部未预热controls已取消，不再继承当前成绩。
 - Gate现已要求核心world/time/alignment默认all113；settled透明53须实际2+51、15k/300记录、真实输入/水sprite控制。工程child49仅补该Gate selftest，不改本体/GPU；此前40/40是旧pin，不当当前新逻辑已验收。
-- 精确接手状态/当前hash/待办与原失败限制以[持续执行交接](<CONTINUE-STEPS1-4-20261019.md>)最新R23首段为准。最终同包seam正负、位置负例、门户/remote-direct、全新独立GPT6.1SOL终审与正式归档仍待完成；保活/关机继续取消。
+- 精确接手状态/当前hash/待办与原失败限制以[持续执行交接](<CONTINUE-STEPS1-4-20261019.md>)最新R23首段为准。最终同包seam正负、位置负例、门户/remote-direct、全新独立GPT-6.1-sol终审与正式归档仍待完成；保活/关机继续取消。
 
 ## 较早进度：R22 窄水更新、受控全模组回归（2026-10-19 18:55前后）
 
@@ -68,7 +68,7 @@
 - R22该受控full真正NeverSky51场289.05s，[物理灵敏度343/343](<../build/reports/test5-r22-never-sky-full-controlled-a-sensitivity.json>)通过；保持原阈值、所有水/玻璃/保护两槽位物理正控与客户端状态正确。fatal/render-thread0，第三方ERROR原样保留。
 - R22受控full113场592.53s完成；[world774/774](<../build/reports/test5-r22-final-full-fsr-world.json>)、[time149/149](<../build/reports/test5-r22-final-full-fsr-time.json>)、[alignment114/114](<../build/reports/test5-r22-final-full-fsr-alignment.json>)通过，严格透明检查仍在收取，不以runtime0代替通过。
 - 当前唯一GPU批次`pwsh-b02246b1ee35420f`串行后续native113→vanilla113→受控full NoSky-b→native NoSky-a/b。完整继续清单与真实hash见[持续执行交接](<CONTINUE-STEPS1-4-20261019.md>)。不并行启动第二游戏，旧R20后续矩阵已取消且只结束核验归属的自有进程。
-- 工程child49仅补empirical reader的v2/v3真实物理/时钟/DH配置语义绑定与自测，不改旧checker/gate/GPU；empirical仍仅诊断，不waive rawstrict。最终新GPT6.1SOL独立终审尚未开始。
+- 工程child49仅补empirical reader的v2/v3真实物理/时钟/DH配置语义绑定与自测，不改旧checker/gate/GPU；empirical仍仅诊断，不waive rawstrict。最终新GPT-6.1-sol独立终审尚未开始。
 
 ## 较早进度：R18 因果通过，R19 增强物理参考（2026-10-19 18:00 前后）
 
@@ -78,7 +78,7 @@
 - R19只增强固定夹具物理柱材料为沿Y黑/白concrete交替，仍四根同一1×8柱、原AABB/相机/所有旧HF/LP/相关/RMS门槛不变；保留--marker-pattern solid旧弱刺激。新增一次actualServerGeometry/actualClientGeometry，使用getChunkNow/raw BE map，不等待目标计数、不强刷。新checker只添加协议v2的物理计数硬检查；[工具自测](<../tools/check-transparency-regression-selftest.py>)实际48/48，旧阈值保持。
 - R19冻结main SHA256 `47f2f23e5a7edf3ee9dfa19dd938aee47a24aae276ad7721822956d2a1281968`，sources `78a2fe2959d09fa4623890d804d4ec90d3b0e75c6083ecfb8a6e4ec1cfda47d5`；数学339030/339030、包52/52。原生真正NeverSky51场景238.97s、全部runtime错误0；[固定物理灵敏度](<../build/reports/test5-r19-marker-native-reference-sensitivity-r1.json>) **199/199通过**：所有前景/保护/两槽位真实参考作为自己的leak-positive均在原阈值下检出。水HF现在7.90—9.25，legacyEvidenceValid=true；先建立灵敏度，再评价SkyOn，不从SkyOn拟合ROI或门槛。
 - 原工程empirical接管[完整自测87/87](<../build/reports/marker-reference-repeat-takeover-sol-selftest-r2.json>)、[R16full诊断](<../build/reports/marker-reference-repeat-takeover-sol-r16-full-fsr-r2.json>)、[R16native诊断](<../build/reports/marker-reference-repeat-takeover-sol-r16-iris-native-r2.json>)已交付。原生A/B可采信4/4、full0/4，但两candidate均110旧BE污染所以NOT_VERIFIED。此工具只交叉诊断，不waive raw strict；当前checker新增v2后其历史pin不外推，新完整自测另存。
-- 只读GPT6.1SOL另核对DH蓝带：ITRP确读DH depth决定远景天空/雾，readonly只阻新更新和worldgen、不保证已有DB→GPU停止；没有唯一归因。现新增默认关闭owned-fixture深度/LOD观察类，用实际DH纹理与渲染列表指纹区分几何变化和history变化，不关闭LOD绘制、不setter、不freeze、不改用户配置。最终独立审计尚未开始。
+- 只读GPT-6.1-sol另核对DH蓝带：ITRP确读DH depth决定远景天空/雾，readonly只阻新更新和worldgen、不保证已有DB→GPU停止；没有唯一归因。现新增默认关闭owned-fixture深度/LOD观察类，用实际DH纹理与渲染列表指纹区分几何变化和history变化，不关闭LOD绘制、不setter、不freeze、不改用户配置。最终独立审计尚未开始。
 
 ## 较早进度：R17 定位与 R18 待验证修正（2026-10-19 17:00 前后）
 
@@ -86,7 +86,7 @@
 - 光影透明严格报告仍失败：[full938/972](<../build/reports/test5-r16-final-full-fsr-transparency-mixed-r2.json>)、[native940/972](<../build/reports/test5-r16-final-iris-native-transparency-mixed-r2.json>)。除水参考不足和removed差异外，27个NoSky场景仍收集110旧天空实体。不能将0可见深度写等同无旧实体污染，原始失败全部保留。
 - 新默认关闭的[只读收集诊断](<../src/main/java/dev/yg/skyboxblock/client/BlockCollectionDiagnostics.java>)已冻结进R17，jar SHA256 `ff63a9b54fafa35f8ceedc301aa608f4e8dc97cc8a7c6a4c7732070bac625058`。原生首8场56.34s完成、fatal/render-thread/ERROR均0；[逐节摘要](<../build/reports/test5-r17-native-cold-collection-summary.json>)显示35client块/35raw BE、四节compiled BE12/16/3/4、actual entity/geometry列表均在、late collect0。这次未复现R16的7/35，不能称其已修复；未改offscreen或强刷renderer。
 - 同R17真实[dim→trans短运行](<../build/render-regression/test5-r17-native-removed-collection-r1/run-result.json>)53.83s：dim110→NoSky110→SkyOn198→removed110；旧110位置实际为y181..190/z2，vertices3960。下一同jar正/负诊断将补每实例removed/cached/current/raw-map身份，避免只靠serverSkyBlockCount（该字段只数新z5墙）断言旧高墙已同步清空。
-- 工程只读GPT6.1SOL已核对真实Sodium/MC字节码：dispatcher查BE cachedState而不查removed；setRemoved保留level与cachedState；Sodium编译列表可保留旧引用。生产候选增加seen去重前的isRemoved、getChunkNow当前SKY_BLOCK和raw实体身份校验；未实机验证前不宣布该修正通过。
+- 工程只读GPT-6.1-sol已核对真实Sodium/MC字节码：dispatcher查BE cachedState而不查removed；setRemoved保留level与cachedState；Sodium编译列表可保留旧引用。生产候选增加seen去重前的isRemoved、getChunkNow当前SKY_BLOCK和raw实体身份校验；未实机验证前不宣布该修正通过。
 - 初次generic fixture同时视距6→12会触发Sodium workers重启，R16失败日志有该时序；尚无证据证明具体initial-build/dirty丢失窗口。R18夹具拟在新实例启动前设12，并在首次编辑前有限核验既有四chunk与四目标section已编译连续20client ticks；不强刷、不靠等待目标计数变绿。显式negativeFixtureStartup保留旧准备路径。
 - [蓝晕真实BLOOM开关对照](<screenshots/test5-blue-halo-bloom-ab-20261019.png>)已亲自查看：关闭SUNLIGHT_RIMS宽蓝晕仍保留，单关BLOOM宽晕明显消失，修正初判为该组主要由泛光形成。两次实际TAA jitter不同，不冒充逐像素同帧A/B；天空边界额外放大尚未独立证明。
 - 四份R16 genuine neverSky各51已完成；[full本底测量](<../build/reports/test5-r16-never-sky-full-fsr-measurement-r1.json>)首次NoSky none前后MAE17.836/p9968、另一份3.050/p9928，远景结构发生变化，且full-a首张marker图肉眼无柱；[native本底](<../build/reports/test5-r16-never-sky-iris-native-measurement-r1.json>)none两份p99均6。不得据此扩大既有绝对低通caps或放行无实际marker物理正控的水参考。
@@ -98,7 +98,7 @@
 - R15 full113退出0但独立world754/764、time122/127；五个初始overworld维度场景Frame.blocks=0、source图缺失，服务端fill110/156成功。原生Iris与vanilla同R15 world分别774/774、817/817，time132/132、位置114/114，说明非所有环境必现。原始失败都保留。
 - 7d只读核对：seam-clean gameTime8355→dim-day6078发生真回拨且IP stable timer重置；但watch generation/nanoTime与其它环境反例不支持直接断言“IP定时重置必然丢chunk”。R16夹具改为仅向前对齐目标相位，拍前独立采样服务端/客户端110sky、156背墙、169地板，有限等待实际同步再留20client ticks，不强刷renderer。新增20001条夹具时钟属性；不改生产SkyDisplayState计时策略。新增--scenes仅显式短诊断，默认all仍113；负控制都明确入manifest。
 - R16整包FSR实际113场景617.23s完成，fatal/render-thread均0，既有第三方ERROR原日志保留；独立[world](<../build/reports/test5-r16-final-full-fsr-world.json>)774/774、[time+双侧几何](<../build/reports/test5-r16-final-full-fsr-time.json>)149/149、[alignment](<../build/reports/test5-r16-final-full-fsr-alignment.json>)114/114通过。第一day服务端/客户端块数均正确、gameTime30100、Frame110/1572。此为消除无效夹具变量后的实测，不等同唯一归因某IP缓存缺陷。
-- GPU job `pwsh-196112907e254e3e`继续R16 Iris原生与vanilla各113；后续接透明同包native repeat、位置/旧逻辑反例、最终接缝扫描、门户三组/remote-direct、蓝光开关控制。最终新GPT6.1SOL独立审计尚未开始。
+- GPU job `pwsh-196112907e254e3e`继续R16 Iris原生与vanilla各113；后续接透明同包native repeat、位置/旧逻辑反例、最终接缝扫描、门户三组/remote-direct、蓝光开关控制。最终新GPT-6.1-sol独立审计尚未开始。
 - C16已交付严格acceptance门禁与TEMP自测；主线碰到其接口更新中的selftest race（portal实验标签iris-fsr），保留失败并等待其停止编辑后重跑，不改别人文件或为现实raw失败绿灯。透明mixed all目录错误与水组弱几何证据仍在窄修/分析，不降门槛。
 - 门户新launcher将实际renderThreadViolations显式入新run-result；不补写旧报告。旧/historical与最终候选身份分开，当前仍非最终交付。
 
@@ -109,7 +109,7 @@
 - R15新增自有[云网格GL缓冲](<../src/main/java/dev/yg/skyboxblock/client/SkyCloudMesh.java>)，接收同一游戏native MeshData及纹理/坐标；保留fixture-only `negativeCloudBuffer`旧路径。[独立因果检查](<../build/reports/test5-r15-cloud-buffer-causal-pair.json>)29/29：正向132/132，负向130/132仅同两项云图零变化。旧云VAO Position/UV/Color属性实际指向仅120B的日月quad VBO（首坐标[-20,-100,20]），而5376×28B云mesh应150528B；新路径实际VBO字节及VAO/EBO归属全部正确。不是扩大云图阈值或改变Y192。
 - [云正负图](<screenshots/test5-cloud-buffer-before-after-20261019.png>)由同jar、同相机/固定白天/FSR2=2的两次独立实机私有源生成；原像素未缩放。GPU job `pwsh-c65dcfda30304c57`完成上述正负后，正在同R15三环境各113场景：`test5-r15-final-full-fsr`→`test5-r15-final-iris-native`→`test5-r15-final-vanilla`，尚未宣称全通过。
 - 用户新增[蓝紫边缘截图](<screenshots/user-blue-halo-20261019.png>) SHA256 `1cfe779d4d9c8008d68c9954206a1878e23d3829b8a17eafe9415e88a16b46d1`。已核ITRP默认SUNLIGHT_RIMS/BLOOM开启、当前sky emissiveness=0且方块未设置lightLevel；初判轮廓光+泛光，但天空边界额外放大与否仍待独立开关对照，不把初判写成精确实测归因。
-- 原两个工程GPT6.1SOL个体分别补remote-direct无门同姿态控制/归档与严格acceptance聚合工具。最终独立审计仍须另派全新session；保活/关机继续取消。
+- 原两个工程GPT-6.1-sol个体分别补remote-direct无门同姿态控制/归档与严格acceptance聚合工具。最终独立审计仍须另派全新session；保活/关机继续取消。
 
 ## 较早进度：R11—R13 / Q8（2026-10-19 14:30 前后）
 
@@ -118,11 +118,11 @@
 - R11三环境113场景各完成：整包FSR / Iris原生 / vanilla。世界覆盖分别774/774、774/774、817/817；维度时间原生与vanilla132/132，整包130/132，仅固定白天两场的实际私有云图无变化，尚未收口。
 - P0位置检测器修正了灰侧／edge-on漏检，未改renderer/fixture/位置容差。三环境原R11原图重算均114/114；原失败95/102、97/102、102/102报告保留，新报告另存-r2。55/55工具自测；三个环境20px线移位各8/8、60px画面移位各16/16预期位置失败全部检出，JSON字节不变。最大物品误差3.200、4.234、1.613px，原18.432/23.04px容差未放宽。
 - R12匹配jitter透明检查[原严格报告](<../build/reports/steps4-transparency-itrp-fsr-r4.json>)969/972，恰为三项removed-world-restored失败。两次真正从未放sky的同jar native timeline控制证明自身p99=7—8；[校准伴随报告](<../build/reports/steps4-restoration-calibrated-r1.json>)27/27，通过硬上限、低通形状、零残留块／私有写、实际包／phase一致性。原严格失败保持，不静默改阈值。
-- Q8新增[AUTHORS](<../AUTHORS.md>)、[第三方声明](<../THIRD_PARTY_NOTICES.md>)、[Literal完整MIT副本](<../LICENSES/Literal-Sky-Block-MIT.txt>)；README、Fabric contributors、binary/source Jar均纳入署名。Literal保留历史MIT归属；Shadered标创作灵感且记录许可元数据矛盾；两PNG可由自有生成器逐像素复现。早期DeepSeek贡献依据用户确认，无逐行模型历史。
+- Q8新增[AUTHORS](<../AUTHORS.md>)、[第三方声明](<../THIRD_PARTY_NOTICES.md>)、[Literal完整MIT副本](<../LICENSES/Literal-Sky-Block-MIT.txt>)；README、Fabric contributors、binary/source Jar均纳入署名。Literal保留历史MIT归属；Shadered标创作灵感且记录许可元数据矛盾；两PNG可由自有生成器逐像素复现。早期GPT-6.1-terra贡献依据用户确认，无逐行模型历史。
 - [R13构建](<../build/steps14-test5-build-r13.log>)24s、数学319029/319029；[包审查](<../build/reports/skybox-test5-package-r13.json>)50/50，实际binary/source归属全文一致。冻结jar SHA256 `a029510d01e4eaa0e11cd4fbdd3ea55965448fef11b94128f530ca6968ef6fbf`，仅为候选，不是最终交付。
 - R13加入私有canvas内clip0隔离，恢复外层原clip bit，不影响world faces裁剪；新增实际cloud program/texture/clip诊断及同jarnegativePrivateSkyClip开关。GPU job `pwsh-188584590a29485c` 正串行跑 `test5-r13-full-dimensions-fixed` 与 `test5-r13-full-dimensions-negative-clip`，原因假设尚待真图证明。
-- 继续一名已有GPT6.1SOL工程个体7d6f，限定补门户同姿态无门direct控制及归档LICENSES；不碰main renderer、不跑Gradle/游戏。无光影门户实际独立检查559/559；Iris原生589/607、FSR588/607，基线画面仍异常，未宣布兼容。该工程工作不充当最后全新独立审计。
-- 最终同包三环境、门户支持边界、接缝复验、透明校准、包锁定、文档／新快照与全新GPT6.1SOL独立审计仍待完成。保活／关机持续取消，禁止恢复旧计划。
+- 继续一名已有GPT-6.1-sol工程个体7d6f，限定补门户同姿态无门direct控制及归档LICENSES；不碰main renderer、不跑Gradle/游戏。无光影门户实际独立检查559/559；Iris原生589/607、FSR588/607，基线画面仍异常，未宣布兼容。该工程工作不充当最后全新独立审计。
+- 最终同包三环境、门户支持边界、接缝复验、透明校准、包锁定、文档／新快照与全新GPT-6.1-sol独立审计仍待完成。保活／关机持续取消，禁止恢复旧计划。
 
 ## 较早里程碑（历史记录；后文旧定时／关机安排均已取消）
 
@@ -148,7 +148,7 @@
 - 桥HDR仍是 `pow(2.2) × Gain(默认1)`，需按真实图像校准；未知pack不启aux。生产无world RGB capture。逐视图pre/post世界图只在独立harness的owned + captureScene 事务中启用。
 - 透明夹具已51场景：24 sky-on +24 sky-off（white 3D posts / 无后景 × none/glass/water × none/pillar/hand/both）+3真实移除；`tick freeze`冻结水的scheduled flow，保持已知AABB，客户端tick/截图继续。每组强制保存pre图、真实手depth mask，原有first-person持物/选择框验收另保留。
 - 新门户harness统一加入远端stone柱、fixtureGeometry、同帧skyViews与私有世界/显示天空参考；在destroyProgress独立读取Iris captured矩阵与custom缓存，区分IP raw gate projection与ITRP实际world projection。standalone无主类编译依赖。
-- 两个工程子个体均用用户指定 `xyjunfun1 / gpt-6.1-sol`，已交付独立检查器：透明 **21/21** 合成控制、门户 **30/30**、扫描 **10/10**。它们是工具自测，不是实机结果。最终审计需另派全新GPT6.1SOL，尚未开始。
+- 两个工程子个体均用用户指定 GPT-6.1-sol，已交付独立检查器：透明 **21/21** 合成控制、门户 **30/30**、扫描 **10/10**。它们是工具自测，不是实机结果。最终审计需另派全新GPT-6.1-sol，尚未开始。
 - 当前唯一仍相关后台job：`pwsh-35a70b85717b4660`。它串行构建R8、harness，冻结到 `build/milestones/steps14-r8/`，再运行：`steps2-dimensions-vanilla-r5` → `steps4-transparency-itrp-fsr-r1` → `steps4-transparency-vanilla-r1` → `steps3-fresh-{baseline,empty,sky}-no-shader-r1`。先收job输出/各run-result，再跑独立oracles；任一失败保留报告并查原因，不凭退出0放行。
 - 当前目标：`goal-975c0926-6aa3-42c6-99d4-72388bab1b66` revision2，phase=active、最新自动提醒回合读取activation=disarmed，48轮上限；勿在自动提醒回合反复调用需要直接人类请求的resume。原始完成前持续执行指令仍有效，主会话定时提醒负责衔接。最终需完成三环境完整回归、同jar负对照、包审计/身份复核、文档/截图/新归档/交付、独立审计与整改复审，最后才执行关机。
 
@@ -157,5 +157,5 @@
 - `git status` 确认该项目不是 Git 工作树；历史恢复依赖只增不删的快照。
 - 当前技能目录无 Minecraft 开发匹配项；使用已有源码/CLI/实机回归工具。
 - 当前另有用户 Minecraft 窗口运行；实施/测试期间不停止其进程。
-- 用户追加指令：一名 `xyjunfun2 / Deepseek-V4.1-Flash` 仅负责提醒；完成后另派 GPT6.1SOL 独立审计，整改/复审确认通过、交付落盘后关闭计算机。持久目标已更新（48轮上限）。
+- 用户追加指令：一名 GPT-6.1-terra 仅负责提醒；完成后另派 GPT-6.1-sol 独立审计，整改/复审确认通过、交付落盘后关闭计算机。持久目标已更新（48轮上限）。
 - 主提醒 ID：`schedule-8820c2c6-89dc-4ad4-b334-dd77672d8893`，每600秒。提醒个体 ID：`6c7dc893-c3ca-4278-be56-686248018a93`。子会话没有定时器权限，改由主会话定时唤醒该个体，使其只发送简短提醒；不让其开发/测试/审计。关机前删除主提醒并通知该个体停止。

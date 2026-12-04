@@ -6,7 +6,7 @@
 - normal无光影559/559；两组ITRP normal各587/605红，真正无主模组baseline普通条纹失败。两份direct协议通过但两侧几何均红，不支持唯一portal路径归因。
 - basic真实IrisCompatibilityPortalRenderer、持久配置、实际Iris/pack/FSR均验证；两组92/96，protocol=true、baselineGeometry=false，四项普通条纹红。进程exit0不是图像验收。
 - 最新basic专用报告：[r2](<../build/reports/ip-r23-basic-baseline-assessment-20261019-r2.json>)；[实机结论及边界](<PORTAL-REMOTE-DIRECT-2026-10-19.md>)。r1配置键读取错误原报告保留，r2明确实际字段映射与IP丢弃旧别名，不改原几何判据。
-- 按人类范围结束工程：不做basic empty/sky、不改生产、不扩大未知缺绘/恢复问题；下一步冻结checkpoint证据后派**全新GPT6.1SOL独立审计**。这次是允许红项的工程检查点审计，不是伪造release-ready或替代正式release门禁。
+- 按人类范围结束工程：不做basic empty/sky、不改生产、不扩大未知缺绘/恢复问题；下一步冻结checkpoint证据后派**全新GPT-6.1-sol独立审计**。这次是允许红项的工程检查点审计，不是伪造release-ready或替代正式release门禁。
 - R23 Native core高墙缺绘与full settled三项恢复红继续保留；R24诊断回放未复现，不认定已修。正式负控/完整release矩阵仍待，releaseAccepted=false。
 - 自动goal仍paused/disarmed；此前resume已被工具明确拦下，不重复调用。保活、关机仍取消。不操作用户游戏与原配置。
 
@@ -16,11 +16,11 @@
 
 ## 最新人类指令：恢复执行到IP兼容阶段，工程结束后再独立审计
 
-2026-10-19用户直接要求：“该轮增加执行到‘沉浸式传送门兼容测试与尝试兼容’后结束，在这之后审计。” 新范围是限定门户兼容实测/必要尝试，到此结束本轮工程，再新GPT6.1SOL独立审计；不是无限整改旧高墙/全包恢复缺口，也不伪造release通过。
+2026-10-19用户直接要求：“该轮增加执行到‘沉浸式传送门兼容测试与尝试兼容’后结束，在这之后审计。” 新范围是限定门户兼容实测/必要尝试，到此结束本轮工程，再新GPT-6.1-sol独立审计；不是无限整改旧高墙/全包恢复缺口，也不伪造release通过。
 
 当前GPU唯一主批次 **pwsh-8d94ab8af7d6400d** 正在串行：`ip-r23-{no-shader,iris-native,iris-fsr}-{baseline,empty,sky}`各9场，固定R23 main9f1903…、harness612f57…、settleTicks300；各组三变体后自动checker保存`build/reports/ip-r23-{ENV}.json`；然后native/fsr baseline的remote-direct各一组+专用checker。旧所有GPU已结束，主线先核无其它owned Java再开此批次。不要重复开游戏。
 
-已派1个GPT6.1SOL工程triage **81432bdc-f188-4c92-a18c-7f990d597bd8**只读旧/新证据，核IP compatibilityRenderMode真实语义和最多1—2项可证伪兼容尝试，不改主线、不GPU/Gradle，不是最终审计。最终新审计须另开fresh child，在门户工程结束、资料冻结后才派。
+已派1个GPT-6.1-sol工程triage **81432bdc-f188-4c92-a18c-7f990d597bd8**只读旧/新证据，核IP compatibilityRenderMode真实语义和最多1—2项可证伪兼容尝试，不改主线、不GPU/Gradle，不是最终审计。最终新审计须另开fresh child，在门户工程结束、资料冻结后才派。
 
 Goal文本已更新 **revision7**，工具拒绝模型resume界面paused状态（明确返回“the model cannot resume a paused goal; the user must resume it”），已停止尝试，不绕过。当前依直接人类请求在此轮执行；不可把自动goal标成armed。原审计延期/暂停说明以下为历史，以本段新边界为准。保活/关机仍取消。
 
@@ -64,7 +64,7 @@ Goal文本已更新 **revision7**，工具拒绝模型resume界面paused状态�
 - 49的扩展严格selftest先243/243，追加类型后260/274红报告保留，实际发现14项bool/float宽松接受；主线已窄修typed整数+合法OR，**[274/274](<../build/reports/verify-test5-acceptance-strict-integer-r3.json>) PASS**。别再改其严格期望/放宽caps。
 - [archive临时契约20/20](<../build/reports/archive-test5-temporary-contract-r2.json>)，真实release zip尚未创建；首次TEMP遗漏Gradle metadata的[setup失败](<../build/reports/archive-test5-temporary-contract-r1-setup-failure.json>)保留，只修fixture scaffold。
 - [R23新来源核对](<../build/reports/source-provenance-r23-20261019.json>)：实际参考树Java16/177且git HEAD分别415197…/8bfecd…已重核；exact/pixel/long Java全部0，自有两PNG生成器匹配。仅本地固定提交事实，不证明历史从未派生/联网许可当前状态；原Literal MIT归属与Shadered灵感保留，binary notices不改（否则需重建）。
-- 独立harness已冻结在R23目录，仍SHA612f57…；source/meta.Bing6512保持。最终新session GPT6.1SOL独审/矩阵/归档仍未开始。
+- 独立harness已冻结在R23目录，仍SHA612f57…；source/meta.Bing6512保持。最终新session GPT-6.1-sol独审/矩阵/归档仍未开始。
 
 ### 下一立即动作
 1. 收主GPU尾部full core113原始结果；随后queued R24 prefix自动启动，勿另开游戏。
@@ -121,7 +121,7 @@ R22 all曾跨rain/clear及多维度，Iris真实drynessHalfLife bug使干燥20s�
 2. 同R23 seam64stage正负+manual source review；旧Iris-state负例、透明bridge负例（相同settled/sprite/marker条件），三环境20px线/60px图合成位移负控。旧R6/R9不继承最终身份。
 3. 同R23主+R20相同独立harness跑门户noShader/native/FSR三变体，各9；新baseline remote-direct native/FSR；实际1627block探针。保留真实失败支持边界，不承诺完整IP/DH。
 4. 最终文档/README/真实matrix/hash归属仍待更新；旧R18/R22表是历史。source/harness另pin。human authorBing6512，dev.yg不改，许可/AI归属保留。
-5. Gate当前新selftests冻结后构真实matrix，--subject-digest ready后**另派全新GPT6.1SOL独立终审**，整改复审；producer session仍81f…，goal revision4 active/armed。所有工程child不算。
+5. Gate当前新selftests冻结后构真实matrix，--subject-digest ready后**另派全新GPT-6.1-sol独立终审**，整改复审；producer session仍81f…，goal revision4 active/armed。所有工程child不算。
 6. 真acceptance passed=true后只增归档、entry CRC/hash、present最终产物。**不安排或执行保活/关机。**
 
 ---
@@ -130,7 +130,7 @@ R22 all曾跨rain/clear及多维度，Iris真实drynessHalfLife bug使干燥20s�
 
 ## 人类任务与固定约束
 
-继续完成拼缝→全维度Overworld外观/时钟→Immersive Portals基础实验→水/染色玻璃遮挡；保留test.4已验收状态修复/物品选框/Y192云。作者Bing6512，技术namespace保留dev.yg；保留Literal MIT/Shadered灵感及AI协作归属。最终完成后必须另派全新GPT6.1SOL独立终审、整改复审。保活/自动关机已取消，绝不恢复。用户要求实际阶段进度。
+继续完成拼缝→全维度Overworld外观/时钟→Immersive Portals基础实验→水/染色玻璃遮挡；保留test.4已验收状态修复/物品选框/Y192云。作者Bing6512，技术namespace保留dev.yg；保留Literal MIT/Shadered灵感及AI协作归属。最终完成后必须另派全新GPT-6.1-sol独立终审、整改复审。保活/自动关机已取消，绝不恢复。用户要求实际阶段进度。
 
 - 工作目录：`E:\DSHworkspace\DSHminecraft`；项目`skybox-mod`。无git，不commit/push，不删历史/artifacts，不Gradle clean。
 - 不改用户实例/存档/光影配置，不停止用户Minecraft。仅新owned fixture；GPU/Gradle仅主线串行，工程child只CPU/javac。
@@ -210,7 +210,7 @@ NeverSky控制每个root frame额外assert accepted geometry/material/bridge/res
 
 ## 工程child与当前CPU工作
 
-- `99e7d6ff-ba82-47b4-95b3-9fe9937873d1` GPT6.1SOL工程，已闲置；只读定位/新增诊断，不是最终独审。
+- `99e7d6ff-ba82-47b4-95b3-9fe9937873d1` GPT-6.1-sol工程，已闲置；只读定位/新增诊断，不是最终独审。
 - **`49eeb337-77cc-4c37-b63d-55ab57e10c1a` 当前工程在做**：仅拥有`tools/check-marker-reference-repeat.py`及其selftest。加v2/v3真实双侧geometry/water clock策略验证与失败自测，保持所有阈值/old flags；最后冻结hash并新独占报告。不得碰主src/oldchecker/gate/GPU/Gradle。
 - 原empirical工具87/87已两轮，最新旧pin报告[87/87](<../build/reports/marker-reference-repeat-current-oracle-selftest-r3.json>)。R16native参考4/4可采、full0/4，但candidate旧110BE污染都NOT_VERIFIED。工具只诊断，**不用于waive raw strict**。
 - 当前无其它主线CPU job未收取；所有老job输出已收。唯一GPU长批次b022仍需持续收里程碑。
@@ -224,7 +224,7 @@ NeverSky控制每个root frame额外assert accepted geometry/material/bridge/res
 5. remote-direct：`portal-regression.py --mode remote-direct --variant baseline --direct-from 新portalbaselineROOT --direct-scene 01-single-front --harness-jar ... --label ...`；同姿态真实camera不强制matrix；专用checker见tools/check-portal-remote-direct.py。
 6. 完整source/package/hash、所有实际第三方ERROR归因、当前docs/README仍有历史R18表需更新成最终真实身份/边界；license来源固定commit/本地证据与核查限度保留。
 7. 建真实matrix（`verify-test5-acceptance.py --example`只模板，不当通过），pin jar/source/harness、actual fixtures和report、position派生JSON重hash、selected images、sourceReview。`--subject-digest`全部工程就绪才ready。
-8. **另派全新GPT6.1SOL**（xyjunfun1/gpt-6.1-sol，用户已指定无需重复问；先listmodels核对），独立终审不是已有工程child；report绑定实际subject+3包hash+不同reviewerSession，修问题后复审。
+8. **另派全新GPT-6.1-sol**（用户已指定无需重复问；先listmodels核对），独立终审不是已有工程child；report绑定实际subject+3包hash+不同reviewerSession，修问题后复审。
 9. 真acceptance passed=true后`archive-test5.py`只增不删创建源码/工具/证据/许可归档、逐entryCRC/hash，再present最终jar/source/report/图。未完成前不假称通过。
 
 ## 下一立即动作

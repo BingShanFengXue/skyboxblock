@@ -1,5 +1,6 @@
 package dev.yg.skyboxblock.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.yg.skyboxblock.SkyBlockEntity;
 import dev.yg.skyboxblock.SkyBlock;
 import dev.yg.skyboxblock.SkyStyle;
@@ -76,28 +77,32 @@ public final class SkyWorldRenderer {
         final int blocks,floats,normal,recovered,culled,faces;
         final long signature;
         final boolean vanillaCanvas;
+        final float[] combinedVertices;
         GeometryCache(Frame frame) {
             key=new GeometryKey(frame);materials=new java.util.LinkedHashMap<>(frame.materials);
             blocks=frame.seen.size();floats=frame.floatCount;normal=frame.normalCollected;recovered=frame.recoveredCollected;
             culled=frame.culledFaces;faces=frame.floatCount/18;signature=frame.geometrySignature;vanillaCanvas=frame.usesVanillaCanvas;
+            combinedVertices=frame.vertices;
         }
         void apply(Frame frame) {
             frame.geometryReused=true;frame.cachedBlocks=blocks;frame.cachedNormalCollected=normal;
             frame.cachedRecoveredCollected=recovered;frame.cachedCulledFaces=culled;
             frame.materials.putAll(materials);frame.floatCount=floats;frame.geometrySignature=signature;
             frame.usesVanillaCanvas=vanillaCanvas;
+            if(frame.keepCombinedVertices) frame.vertices=combinedVertices;
         }
     }
     private static boolean geometryCacheEligible(Frame frame) {
         return frame.root && frame.viewSlot==0 && frame.renderSkybox && !frame.portal && !frame.shadow && !frame.mirrored
-                && !frame.keepCombinedVertices && !LEGACY_RENDER_PATH && !CAPTURE_PATH && !SeamScan.enabled()
-                && !Boolean.getBoolean("skyboxblock.regression") && !ModCompat.irisActive()
+                && !LEGACY_RENDER_PATH && !CAPTURE_PATH && !SeamScan.enabled()
+                && !Boolean.getBoolean("skyboxblock.regression")
                 && !ModCompat.DISTANT_HORIZONS && !ModCompat.IMMERSIVE_PORTALS;
     }
     private static void reuseGeometryIfAvailable(Frame frame) {
         if(!frame.geometryCacheable) {if(frame.viewSlot==0)ROOT_GEOMETRY_CACHE=null;return;}
         GeometryCache cache=ROOT_GEOMETRY_CACHE;
-        if(cache==null || !cache.key.matches(new GeometryKey(frame))) {ROOT_GEOMETRY_CACHE=null;return;}
+        if(cache==null || !cache.key.matches(new GeometryKey(frame))
+                || (frame.keepCombinedVertices && cache.combinedVertices==null)) {ROOT_GEOMETRY_CACHE=null;return;}
         cache.apply(frame);
     }
     private static void cacheGeometry(Frame frame) {
@@ -123,7 +128,7 @@ public final class SkyWorldRenderer {
     private static MaterialBatch batchForSlot(int slot,dev.yg.skyboxblock.SkySkin skin) {
         while(BATCH_POOL.size()<=slot)BATCH_POOL.add(new java.util.HashMap<>());
         MaterialBatch batch=BATCH_POOL.get(slot).computeIfAbsent(skin,ignored -> new MaterialBatch());
-        batch.count=0;return batch;
+        batch.clear();return batch;
     }
 
     private static final class GameView {
@@ -135,9 +140,12 @@ public final class SkyWorldRenderer {
         GameView(boolean root) { this.root=root; entryWorldDepth=FRAMES.size(); }
     }
 
-    private static final class MaterialBatch {
+    static final class MaterialBatch {
         float[] vertices=new float[1024];
         int count;
+        long revision;
+        void clear(){count=0;revision++;}
+        boolean needsUpload(long uploadedRevision,int uploadedCount){return uploadedRevision!=revision||uploadedCount!=count;}
     }
 
     public static final class Frame {
@@ -185,7 +193,7 @@ public final class SkyWorldRenderer {
         public int sectionCacheHits,sectionCacheRebuilds;
         int normalCollected,recoveredCollected,culledFaces,surfaceDrawCalls;
         long surfaceUploadBytes;
-        public boolean drawn,finalResolved,irisFinalHook;
+        public boolean drawn,finalResolved,irisFinalHook,genericPackLateOverlay;
         public boolean itrpMaterialWrites,itrpBackgroundInjected;
         public boolean exposureMeterCorrected,exposureMeterRestored;
         public int exposureMeterSource,exposureMeterProxy;
@@ -451,15 +459,24 @@ public final class SkyWorldRenderer {
         GL11.glFrontFace(frame.mirrored ? GL11.GL_CW : GL11.GL_CCW);
         GL11.glEnable(GL30.GL_CLIP_DISTANCE0);
     }
-    /** Diagnostics reuse the exact production vertices, never reconstructed screen geometry. */
+    /** Temporal edge mask shares production batch VBOs on cacheable root views. */
     static void drawDiagnosticFaces(Frame frame,ShaderInstance instance) {
-        if(frame.vertices!=null && frame.floatCount>0) MESH.drawSkyFaces(instance,frame.vertices,frame.floatCount,frame);
+        if(frame.geometryCacheable && !frame.materials.isEmpty()) {
+            for(MaterialBatch batch:frame.materials.values())drawSkyMaterialBatch(frame,instance,batch);
+        } else if(frame.vertices!=null && frame.floatCount>0) {
+            MESH.drawSkyFaces(instance,frame.vertices,frame.floatCount,frame);
+        }
     }
     static boolean needsDarkSkyMeter(Frame frame) {
         if (frame==null) return false;
         for (var skin:frame.materials.keySet()) if (skin.darkSky()) return true;
         return false;
     }
+    static void drawSkyMaterialBatch(Frame frame,ShaderInstance shader,MaterialBatch batch) {
+        if(frame.geometryCacheable)MESH.drawSkyBatch(shader,batch,frame);
+        else MESH.drawSkyFaces(shader,batch.vertices,batch.count,frame);
+    }
+
     /** All color-producing passes use identical style batches; depth-only diagnostics stay combined. */
     static void drawMaterialFaces(Frame frame,ShaderInstance instance,int vanillaTexture) {
         drawMaterialFaces(frame,instance,vanillaTexture,true);
@@ -491,7 +508,7 @@ public final class SkyWorldRenderer {
             }
             instance.setSampler("Sampler0",texture);
             MaterialBatch batch=entry.getValue();
-            MESH.drawSkyFaces(instance,batch.vertices,batch.count,frame);
+            drawSkyMaterialBatch(frame,instance,batch);
         }
         if(compositeMega) drawMegaLayer(frame,instance);
     }
@@ -549,7 +566,7 @@ public final class SkyWorldRenderer {
         for(var entry:frame.materials.entrySet()) {
             instance.getUniform("SkyMaterial").set(entry.getKey().material());
             MaterialBatch batch=entry.getValue();
-            MESH.drawSkyFaces(instance,batch.vertices,batch.count,frame);
+            drawSkyMaterialBatch(frame,instance,batch);
         }
     }
     private static void collectCachedSections(Frame frame) {
@@ -744,6 +761,7 @@ public final class SkyWorldRenderer {
                 SkyGlState.opaqueState(); state.restoreClipTests(); state.clearSamplers();
                 // The bridge routes extra MRT outputs only after exact pack/owner/texture validation.
                 ItrpSkyBridge.configureOpaque(frame,shader,state.colorBuffers());
+                frame.genericPackLateOverlay=ModCompat.irisActive() && !frame.itrpMaterialWrites;
                 shader.setSampler("Sampler0",skyTexture);
                 shader.getUniform("DistantDepthEnabled").set(0);
                 shader.setSampler("DistantDepth",skyTexture);
@@ -755,6 +773,7 @@ public final class SkyWorldRenderer {
                     GL11.glColorMask(false,false,false,false);
                 }
                 // Route A overlay is skipped while the material pass itself is colour-masked.
+                RenderSystem.depthMask(!frame.genericPackLateOverlay);GL11.glDepthMask(!frame.genericPackLateOverlay);
                 drawMaterialFaces(frame,shader,skyTexture,nativeLayer==0);
                 if(frame.diagnosticsEnabled) frame.opaqueRendered=true;
                 if(nativeLayer>0) {
@@ -762,7 +781,7 @@ public final class SkyWorldRenderer {
                     GL11.glColorMask(true,true,true,true);
                     SkySurfaceLayer.composite(nativeLayer,frame.viewport);
                 }
-                frame.ownSkyCoverageTexture=SkyCoverage.record(frame);
+                frame.ownSkyCoverageTexture=SkyCoverage.record(frame,frame.genericPackLateOverlay);
                 RenderRegression.afterWorldDraw(frame);
                 if (nativeView) PortalViewCapture.postView(frame,"opaque");
             }
@@ -814,7 +833,8 @@ public final class SkyWorldRenderer {
                     noteDrawSkip(frame,"final sky canvas unavailable");
                     return;
                 }
-                boolean temporal=iris && frame.root && !frame.portal && (frame.rasterScale.x<.99999F || frame.rasterScale.y<.99999F || frame.rasterJitter.lengthSquared()>0F);
+                boolean temporal=iris && frame.root && !frame.portal && !frame.genericPackLateOverlay
+                        && (frame.rasterScale.x<.99999F || frame.rasterScale.y<.99999F || frame.rasterJitter.lengthSquared()>0F);
                 int edgeHistory=temporal ? SkyTemporalEdgeMask.update(frame,viewport,depthTexture,depthWidth,depthHeight) : 0;
                 resolveShader.getUniform("ForegroundHistoryEnabled").set(edgeHistory>0 ? 1 : 0);
                 resolveShader.setSampler("ForegroundHistory",edgeHistory>0 ? edgeHistory : depthTexture);
@@ -828,7 +848,8 @@ public final class SkyWorldRenderer {
                 resolveShader.setSampler("WorldDepth",depthTexture);
                 resolveShader.setSampler("SkyCoverage",frame.ownSkyCoverageTexture==0 ? depthTexture : frame.ownSkyCoverageTexture);
                 resolveShader.getUniform("CoverageEnabled").set(frame.ownSkyCoverageTexture==0 ? 0 : 1);
-                geometryUniforms(resolveShader,frame,viewport,true);
+                resolveShader.getUniform("IndependentCoverageDepth").set(frame.genericPackLateOverlay?1:0);
+                 geometryUniforms(resolveShader,frame,viewport,true);
                 resolveShader.getUniform("DepthUvTransform").set(frame.rasterScale.x,frame.rasterScale.y,
                         (float)(frame.viewport[0]-frame.targetViewport[0])/depthWidth+frame.rasterJitter.x*.5F,
                         (float)(frame.viewport[1]-frame.targetViewport[1])/depthHeight+frame.rasterJitter.y*.5F);

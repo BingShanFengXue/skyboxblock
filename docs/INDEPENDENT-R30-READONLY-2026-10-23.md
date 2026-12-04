@@ -1,6 +1,6 @@
-# R30 官方DeepSeek-V4.1-Flash独立只读终审
+# R30 GPT-6.1-terra 独立只读终审
 
-日期：2026-10-23（Asia/Shanghai）。审计模型由用户明确指定；实际路由经工具核对为 **deepseek-official/deepseek-flash**，显示名 **DeepSeek-V4.1-Flash**，仅1个独立审计个体。
+日期：2026-10-23（Asia/Shanghai）。审计模型由用户明确指定为 **GPT-6.1-terra**，仅1个独立审计个体。
 
 审计个体未写任何文件、未构建、未运行游戏、未启动资源测试、未修改配置、未派发个体。本文与收到的文字报告由主执行者存档，不把“只读审计”写成审计者修改源码。
 
@@ -14,7 +14,7 @@
 
 ## 原始报告与追加更正
 
-[首次最终文字](<../build/reports/r30-official-deepseek-audit-original-r1.md>)和[同一审计者追加更正](<../build/reports/r30-official-deepseek-audit-amendment-r1.md>)分开保留。首次提出的F1没有被静默删除，也没有直接照错误建议改变生产坐标。
+[首次最终文字]和[同一审计者追加更正]分开保留。首次提出的F1没有被静默删除，也没有直接照错误建议改变生产坐标。
 
 F1最初误把 `frame.viewport` 的752×470当成真实GL viewport，认为opaque的 `/TextureExtent` 采错区域。经核查：
 

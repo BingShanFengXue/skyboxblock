@@ -25,7 +25,7 @@ def main():
         add("minimum-loader-covers-new-injector",metadata.get("depends",{}).get("fabricloader")==">=0.16.14")
         contributors="\n".join(metadata.get("contributors",[]))
         add("AI-stage-contributors-are-explicit",all(token in contributors for token in
-            ("ChatGPT (OpenAI)","DeepSeek V4.1 Flash","GPT6.1SOL")))
+            ("GPT-6.2-sol","GPT-6.1-terra","GPT-6.1-sol")))
         notices={"LICENSE_skyboxblock":ROOT/"LICENSE","AUTHORS.md":ROOT/"AUTHORS.md",
                  "THIRD_PARTY_NOTICES.md":ROOT/"THIRD_PARTY_NOTICES.md",
                  "META-INF/licenses/skyboxblock/Literal-Sky-Block-MIT.txt":ROOT/"LICENSES/Literal-Sky-Block-MIT.txt"}

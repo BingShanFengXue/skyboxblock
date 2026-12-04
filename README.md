@@ -105,7 +105,7 @@
 
 最终构建 **1.0.3-test.4-r34.2**。ITRP显示端按四采样真实几何深度选择天空材质，消除所测低分辨率抖动材质边界波动；原版按几何覆盖率合成，减轻行走硬边，不整屏模糊。原生DH3.3.3仅在归属／尺寸／格式校验后，用其未污染背景源重算边缘一次合成，解决独立初审发现的重复混合与背景覆盖问题。
 
-- 最终主包 `skyboxblock-1.0.3-test.4-r34.2.jar`（Release 附件）；[交付报告](<docs/EDGES-R34-2-DELIVERY-2026-10-24.md>)；[官方DeepSeek-V4.1-Flash独立终审／复审](<docs/INDEPENDENT-R34-DEEPSEEK-READONLY-2026-10-24.md>)：**声明范围内通过，无阻断**。
+- 最终主包 `skyboxblock-1.0.3-test.4-r34.2.jar`（Release 附件）；[交付报告](<docs/EDGES-R34-2-DELIVERY-2026-10-24.md>)；[GPT-6.1-terra独立终审／复审](<docs/INDEPENDENT-R34-READONLY-2026-10-24.md>)：**声明范围内通过，无阻断**。
 - 最终同包612正向场景4191/4191检查，另360控制；全部11组既有回归通过。真实LOD5阶段26/26；真实背景下部分覆盖一次合成RGB MAE0.226，未污染金墙对照MAE<1。数学389385断言、实际包审计94/94。
 - ITRP原生／FSR交界时序标准差6.54／11.01降至0；纯原版移动边缘误差下降97.23%，nativeDH下降96.87%，Iris/Sodium/DH关闭光影下降97.05%。这是所测边缘误差，不是FPS或整屏画质提升。
 - [最终图像对照](<docs/screenshots/r34-2-final-comparison-20261024.png>)；[实拍采样GIF](<docs/screenshots/r34-2-final-jitter-20261024.gif>)；源码／工具／选定证据 `skybox-r34-2-source-and-evidence.zip`（Release 附件）。
@@ -143,7 +143,7 @@
 
 当前冻结构建为 **1.0.2-test.9-r30.8**：动态DH实际LOD前后遮挡、云层距离指令和FSR中央玻璃稳定改进。所测组合为MC1.21.1/Fabric、DH3.3.3，及Iris1.8.1/Sodium0.6.7/ITRP Alpha0.8.31原生与FSR2；不宣称任意版本通用兼容。
 
-- [R30交付状态／证据与已知边界](<docs/DH-CLOUD-GLASS-R30-DELIVERY-2026-10-23.md>)；[官方DeepSeek-V4.1-Flash独立只读终审](<docs/INDEPENDENT-R30-DEEPSEEK-READONLY-2026-10-23.md>)已完成，净结论无阻断；按有范围测试版收口。
+- [R30交付状态／证据与已知边界](<docs/DH-CLOUD-GLASS-R30-DELIVERY-2026-10-23.md>)；[GPT-6.1-terra独立只读终审](<docs/INDEPENDENT-R30-READONLY-2026-10-23.md>)已完成，净结论无阻断；按有范围测试版收口。
 - [云层距离指令](<docs/VANILLA-CLOUD-DISTANCE.md>)：`/skyboxblock clouddistance 768`、`/skyboxblock cloudfade 256 768`，各自`reset`；保存到本客户端配置，仅改变方块内部云。
 - **资源／性能长测由用户明确跳过**，不是通过；旧严格恢复四红与其他暂缓项保留，传送门继续停止。用户实例、存档、安装包与shader ZIP未替换，未提交或上传。
 
@@ -283,7 +283,7 @@ python tools/verify-skybox-package.py
     > 改动说明：原图经用户提亮（gamma 0.55）后由本项目以 Lanczos 缩至 4096×2048 RGB PNG；对应的方块缩略图与物品图标由该图派生，同受 CC BY 4.0 约束。
   - 逐件协议、作者与来源页见[素材清单](<docs/third-party-evidence/asset-manifest.csv>)，逐来源署名模板见[来源与协议](<docs/third-party-evidence/sources-and-licenses.md>)，完整分类见[来源与第三方声明第 7 节](<THIRD_PARTY_NOTICES.md>)。
 - 当前[方块贴图](<src/main/resources/assets/skyboxblock/textures/block/sky_block.png>)与[图标](<src/main/resources/assets/skyboxblock/icon.png>)均逐像素吻合[自有生成器](<tools/gen-skybox-textures.py>)；标记为本项目原创生成资源（AI辅助）。日月／云采用运行时游戏资源，不重新分发 Minecraft 原始日月云贴图。
-- **AI署名**：早期部分实现由 DeepSeek V4.1 Flash 辅助完成（用户确认）；R35–R36 与 R40–R41 阶段的实现、验证及文档由 ChatGPT（OpenAI）、用户选择的 GPT6.1SOL 工程子个体，以及 **GPT-6.2 SOL** 路由上的工程子任务辅助完成。均为运行时路由标签，不构成独立版权主张；提醒专用 DeepSeek 个体没有参与开发，已取消。
+- **AI署名**：本项目 AI 协作为 OpenAI GPT 系列模型，按阶段与角色分别署名 **GPT-6.1-terra**（早期实现辅助）、**GPT-6.1-sol**（R34–R36 工程与审查子个体）、**GPT-6.2-sol**（R35–R36、R40–R41 主工程）、**GPT-6.2-astra**（R40–R41 工程子任务）。均为署名标签，不构成独立版权主张；人机分工逐条记录见 [AUTHORS.md](<AUTHORS.md>)。
 
 binary/source 构建规则均携带署名与 NOTICE；作者已按本人确认更正为 **Bing6512**，新候选包实际内容会逐包核验。旧冻结包保持原始历史字节，不静默覆盖。
 

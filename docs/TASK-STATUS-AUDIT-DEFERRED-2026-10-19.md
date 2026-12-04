@@ -69,7 +69,7 @@ R23核心回归首次五个Overworld场景没有收集天空几何；服务端/�
 - [R23候选jar](<../build/milestones/steps14-r23-settled/skyboxblock-1.0.2-test.5.jar>)：210928字节，SHA256 `9f1903e75e3b66cd4cad147a11c9d74cddd9a2d249eaf6ada103b6419ad64129`。
 - [R23源码jar](<../build/milestones/steps14-r23-settled/skyboxblock-1.0.2-test.5-sources.jar>)：121482字节，SHA256 `5cbf48ed5f910e00f54acdb0034524c41a09a849a42461595d5b9d6d186fe2ab`。
 - 数学339030/339030；包内容/署名58/58；[验收门禁TEMP自测274/274](<../build/reports/verify-test5-acceptance-strict-integer-r3.json>)；[归档TEMP契约20/20](<../build/reports/archive-test5-temporary-contract-r2.json>)。这些不是独立终审或真实release验收。
-- Literal历史MIT归属、Shadered创作灵感、自有两PNG生成证据以及早期DeepSeek V4.1 Flash/当前ChatGPT与GPT6.1SOL工程协作署名已记录。新来源核对仍为exact/pixel/long-Java匹配0，但不据此证明历史从未派生。
+- Literal历史MIT归属、Shadered创作灵感、自有两PNG生成证据以及早期GPT-6.1-terra/当前GPT-6.2-sol与GPT-6.1-sol工程协作署名已记录。新来源核对仍为exact/pixel/long-Java匹配0，但不据此证明历史从未派生。
 
 ## 待完成
 

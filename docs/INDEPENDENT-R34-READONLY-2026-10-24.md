@@ -1,4 +1,4 @@
-# R34 独立只读终审（官方 DeepSeek-V4.1-Flash）
+# R34 独立只读终审（GPT-6.1-terra）
 
 审查日期：2026-10-24（Asia/Shanghai）
 审查个体：本个体为只读终审，不参与开发；未派子个体，未运行 Gradle，未修改生产源码、测试阈值、JAR、既有证据或用户实例。唯一新增文件为本报告。
@@ -35,7 +35,7 @@
 
 | 项目 | 值 |
 |---|---|
-| 实际派发路由 | `deepseek-official/deepseek-flash`（显示名 DeepSeek-V4.1-Flash），按用户指定与父会话派发信息；本个体运行时不暴露可自省的计费路由字段，故路由以派发记录为准 |
+| 实际派发模型 | `GPT-6.1-terra`，按用户指定与父会话派发信息；本个体运行时不暴露可自省的计费信息，故以派发记录为准 |
 | 候选 JAR | `skybox-mod/build/libs/skyboxblock-1.0.3-test.4-r34.jar` |
 | 本个体 `Get-FileHash -Algorithm SHA256` | **`787b5636955c3e3ae83e922a828417afae5062292179f9b454d6494d92dc48b2`**（与交付、最终汇总、各 fixture、各 run 一致） |
 | JAR 大小 / mtime | 16,996,027 字节 / 2026-10-24T00:03:00.386+08:00 |

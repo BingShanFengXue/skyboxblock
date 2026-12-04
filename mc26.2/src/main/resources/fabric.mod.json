@@ -8,10 +8,10 @@
     "Bing6512"
   ],
   "contributors": [
-    "ChatGPT (OpenAI) - current AI-assisted engineering and verification",
-    "DeepSeek V4.1 Flash - early AI-assisted implementation",
-    "GPT6.1SOL engineering subagents - user-selected runtime route",
-    "GPT-6.2 SOL - R40-R41 engineering subtasks (recorded runtime route label)"
+    "GPT-6.2-sol - main AI-assisted engineering and verification",
+    "GPT-6.1-sol - R34-R36 engineering and review subagents",
+    "GPT-6.1-terra - early AI-assisted implementation",
+    "GPT-6.2-astra - R40-R41 engineering subtasks"
   ],
   "contact": {},
   "license": "MIT",

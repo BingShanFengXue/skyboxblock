@@ -11,6 +11,12 @@ final class SkyGlProgram implements AutoCloseable {
     private final java.util.Map<String,Integer> uniforms=new java.util.HashMap<>();
     private int vao,vbo;
     private java.nio.FloatBuffer upload;
+    private static final class PositionBuffer {
+        int id;
+        long revision=Long.MIN_VALUE;
+        int count=-1;
+    }
+    private final java.util.IdentityHashMap<SkyWindowRenderer.PositionBatch,PositionBuffer> positionBuffers=new java.util.IdentityHashMap<>();
 
     SkyGlProgram(String name) {
         int vertex=shader(GL20.GL_VERTEX_SHADER,name+".vsh"),fragment=0,program=0;
@@ -70,8 +76,33 @@ final class SkyGlProgram implements AutoCloseable {
         GL20.glDisableVertexAttribArray(1);GL20.glDisableVertexAttribArray(2);
         GL11.glDrawArrays(GL11.GL_TRIANGLES,0,count/3);
     }
+    /** Reuses the same uploaded batch across passes and exact root-view cache hits. */
+    boolean drawPositions(SkyWindowRenderer.PositionBatch batch) {
+        int count=batch.count;
+        if(count==0)return false;
+        if(vao==0)vao=GL30.glGenVertexArrays();
+        PositionBuffer cached=positionBuffers.computeIfAbsent(batch,ignored->new PositionBuffer());
+        if(cached.id==0)cached.id=GL15.glGenBuffers();
+        GL30.glBindVertexArray(vao);GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER,cached.id);
+        boolean uploaded=batch.needsUpload(cached.revision,cached.count);
+        if(uploaded) {
+            if(upload==null||upload.capacity()<count)
+                upload=org.lwjgl.BufferUtils.createFloatBuffer(Integer.highestOneBit(Math.max(1024,count)-1)<<1);
+            upload.clear();upload.put(batch.data,0,count).flip();
+            GL15.glBufferData(GL15.GL_ARRAY_BUFFER,upload,GL15.GL_DYNAMIC_DRAW);
+            cached.revision=batch.revision;cached.count=count;
+        }
+        GL20.glEnableVertexAttribArray(0);GL20.glVertexAttribPointer(0,3,GL11.GL_FLOAT,false,POSITION_STRIDE_BYTES,0L);
+        GL20.glDisableVertexAttribArray(1);GL20.glDisableVertexAttribArray(2);
+        GL11.glDrawArrays(GL11.GL_TRIANGLES,0,count/3);
+        return uploaded;
+    }
     void draw(float[] vertices) { draw(vertices,vertices.length); }
     @Override public void close() {
-        if(vao!=0) GL30.glDeleteVertexArrays(vao); if(vbo!=0) GL15.glDeleteBuffers(vbo); GL20.glDeleteProgram(id);
+        for(PositionBuffer buffer:positionBuffers.values())if(buffer.id!=0)GL15.glDeleteBuffers(buffer.id);
+        positionBuffers.clear();
+        if(vao!=0)GL30.glDeleteVertexArrays(vao);
+        if(vbo!=0)GL15.glDeleteBuffers(vbo);
+        GL20.glDeleteProgram(id);
     }
 }

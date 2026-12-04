@@ -72,10 +72,13 @@ public final class SkyF3DiagnosticsRegression {
         check(cachedEnglish.get(1).contains("CACHED")&&cachedChinese.get(1).contains("网格缓存复用"),"F3 identifies a static mesh cache hit in both locales");
         check(rows.get(2).contains("BE 300 +4") && rows.get(2).contains("80/-1744"),"show normal, recovered, emitted and culled independently");
         check(rows.get(3).contains("10/22/330") && rows.get(3).contains("PORTAL#2") && rows.get(3).contains("SHADOW#1"),"index work and observed subview slots");
-        check(rows.get(4).equals("[skyboxblock] Styles galaxy_sky_block, example:one, example:two"),"English styles are separated and de-duplicated");
-        check(chineseRows.get(4).equals("[skyboxblock] 风格 galaxy_sky_block、example:one、example:two"),"Chinese styles use the localized separator");
+        check(rows.get(4).equals("[skyboxblock] Styles Galaxy, example:one, example:two"),"English styles are localized, separated and de-duplicated");
+        check(chineseRows.get(4).equals("[skyboxblock] 风格 银河、example:one、example:two"),"Chinese styles are localized and use the localized separator");
         check(rows.get(6).startsWith("[skyboxblock] ITRP MRT only") && rows.get(6).contains("adapter-failed reflection-detail-") && rows.get(6).endsWith("...")
                 && !rows.get(6).contains("\n") && !rows.get(6).contains("§"),"show localized bridge state and a bounded single-line reason: "+rows.get(6));
+        var unverified=withItrpFailure(snapshot,"pack/Iris not verified");
+        check(SkyF3Diagnostics.format(unverified,english).get(6).contains("shaderpack/Iris bridge not verified"),"English F3 translates an unverified Iris bridge reason");
+        check(SkyF3Diagnostics.format(unverified,chinese).get(6).contains("该光影包的 Iris 桥接尚未验证"),"Chinese F3 translates an unverified Iris bridge reason");
         check(chineseRows.get(6).startsWith("[skyboxblock] ITRP 仅MRT ·"),"ITRP state is localized in Chinese");
         check(rows.get(7).contains("Draw 3 upload 2.0 KiB") && rows.get(7).contains("P50/95/99 11.0/20.0/21.0 ms"),"English performance units are formatted");
         check(chineseRows.get(7).contains("绘制 3 上传 2.0 KiB") && chineseRows.get(7).contains("帧耗时 P50/95/99 11.0/20.0/21.0 毫秒"),"performance labels and units are localized");
@@ -105,6 +108,15 @@ public final class SkyF3DiagnosticsRegression {
         }
         System.out.println("SkyF3DiagnosticsRegression: PASS "+checks+" checks");
         return checks;
+    }
+
+    private static SkyF3Diagnostics.Snapshot withItrpFailure(SkyF3Diagnostics.Snapshot s,String failure) {
+        return new SkyF3Diagnostics.Snapshot(s.enabled(),s.server(),s.renderDistance(),s.distanceSource(),
+                s.viewKind(),s.viewSlot(),s.phase(),s.portalSlot(),s.shadowSlot(),s.width(),s.height(),
+                s.scaleX(),s.scaleY(),s.jitterX(),s.jitterY(),s.styles(),s.normalCollected(),s.recoveredCollected(),
+                s.emittedFaces(),s.culledFaces(),s.drawCalls(),s.uploadBytes(),s.indexColumns(),s.indexBuckets(),
+                s.indexEntries(),s.iris(),s.sodium(),s.distantHorizons(),s.distantDepth(),s.immersivePortals(),
+                s.itrpMaterial(),s.itrpBackground(),failure,s.drawReason(),s.intervals());
     }
 
     private static Map<String,String> readLanguage(String code) throws Exception {

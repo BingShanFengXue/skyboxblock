@@ -52,6 +52,10 @@ public final class SkyGeometryRegression {
     }
     public static void main(String[] args) throws Exception {
         panoramaRayRegression();
+        var uploadBatch=new SkyWorldRenderer.MaterialBatch();uploadBatch.count=18;long uploadRevision=uploadBatch.revision;
+        require(!uploadBatch.needsUpload(uploadRevision,18),"unchanged material batch reuses its uploaded VBO");
+        uploadBatch.clear();
+        require(uploadBatch.needsUpload(uploadRevision,18),"rebuilt material batch invalidates its uploaded VBO");
         for(float[] face:SkyWorldRenderer.FACES) {
             Vector3f a=new Vector3f(face[0],face[1],face[2]);
             Vector3f b=new Vector3f(face[3],face[4],face[5]);

@@ -52,9 +52,9 @@ MOTION_BLUR=false
 ## 4. 判据修正与窄差异复核
 
 - 必要辅助自测[32/32](<../build/reports/ip-r25-practical-helper-selftest-r2.json>)：缺/错实际块证据、mode错标、错误计数/digest硬失败；child阶段投影外串画仍被检出。
-- 初版红/浅色布局判据经GPT6.1SOL复核发现：缺失白条若露出亮蓝天空也可能过。该问题未掩盖：新增孔洞负例，helper降级为颜色布局诊断，显式geometryEvidenceComplete=false/completeGeometryPassed=null，**不再替换strict stripe gate**。
+- 初版红/浅色布局判据经GPT-6.1-sol复核发现：缺失白条若露出亮蓝天空也可能过。该问题未掩盖：新增孔洞负例，helper降级为颜色布局诊断，显式geometryEvidenceComplete=false/completeGeometryPassed=null，**不再替换strict stripe gate**。
 - 本轮诊断保留完整originalStrictReport，柱与跨run红项未删除；未签自动实用/正式release通过。CPU绿色仅证明工具的有限合同，不替代真实白材质深度或水灵敏度证明。
-- 同一位既有GPT6.1SOL审计员已完成[窄差异复核](<../build/reports/ip-r25-practical-delta-review-20261020.md>)及[机器可复核JSON](<../build/reports/ip-r25-practical-delta-review-20261020.json>)，不冒充第二次全量独立终审。结论：最终诊断降级与保留strict gate的方案可用于实用候选证据，不签自动兼容/发布通过，也未发现需要重写生产渲染的新证据。独立核验限原生三组，FSR报告字段/计数已复读；主线的FSR看图与84场smoke不冒称全部经过再次独立审计。
+- 同一位既有GPT-6.1-sol审计员已完成[窄差异复核](<../build/reports/ip-r25-practical-delta-review-20261020.md>)及[机器可复核JSON](<../build/reports/ip-r25-practical-delta-review-20261020.json>)，不冒充第二次全量独立终审。结论：最终诊断降级与保留strict gate的方案可用于实用候选证据，不签自动兼容/发布通过，也未发现需要重写生产渲染的新证据。独立核验限原生三组，FSR报告字段/计数已复读；主线的FSR看图与84场smoke不冒称全部经过再次独立审计。
 
 ## 5. 按新范围暂缓的事项
 

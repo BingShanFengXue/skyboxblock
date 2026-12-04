@@ -88,12 +88,14 @@ public final class SkyWindowRenderer {
         return iris ? WorldTargetStatus.READY_IRIS : WorldTargetStatus.READY_NATIVE;
     }
 
-    private static final class PositionBatch {
+    static final class PositionBatch {
         float[] data;
         int count;
+        long revision;
         PositionBatch(){this(4096);}
         PositionBatch(int capacity){data=new float[capacity];}
-        void clear(){count=0;}
+        void clear(){count=0;revision++;}
+        boolean needsUpload(long uploadedRevision,int uploadedCount){return uploadedRevision!=revision||uploadedCount!=count;}
         void face(net.minecraft.core.BlockPos block,Vec3 camera,int face) {
             ensure(FACE_POSITION_FLOATS);
             count=appendFacePositions(data,count,face,block.getX(),block.getY(),block.getZ(),camera.x,camera.y,camera.z);
@@ -150,7 +152,7 @@ public final class SkyWindowRenderer {
         final String diagnosticDistanceSource;
         final long geometryEpoch;
         final boolean geometryCacheable;
-        boolean lateResolve,usesVanillaCanvas,diagnosticIris,opaqueDrawn,coverageDrawn,geometryReused;
+        boolean lateResolve,usesVanillaCanvas,diagnosticIris,opaqueDrawn,coverageDrawn,geometryReused,genericPackLateOverlay;
         int cachedBlocks,sectionBlockCount;
         int faces;
         int beEntities,fallbackEntities,culledFaces,geometryDrawCalls;
@@ -213,7 +215,7 @@ public final class SkyWindowRenderer {
         }
     }
     private static boolean geometryCacheEligible(Frame frame) {
-        return frame.root() && frame.renderSkybox && !frame.shadow && !ModCompat.irisActive()
+        return frame.root() && frame.renderSkybox && !frame.shadow && !LEGACY_RENDER_PATH
                 && !ModCompat.DISTANT_HORIZONS && !ModCompat.IMMERSIVE_PORTALS;
     }
     private static void reuseGeometryIfAvailable(Frame frame) {
@@ -257,20 +259,22 @@ public final class SkyWindowRenderer {
     private static final class Gpu implements AutoCloseable {
         final SkyVanillaScene scene=new SkyVanillaScene();
         int worldFbo=GL30.glGenFramebuffers(),coverageFbo=GL30.glGenFramebuffers(),finalFbo=GL30.glGenFramebuffers(),hdrFbo=GL30.glGenFramebuffers();
-        int coverage,depthCopy,transBefore,transAfter,width,height;
-        void ensure(int w,int h,boolean needed) {
-            if(needed && coverage!=0 && width==w && height==h)return;
-            if(coverage!=0)GL11.glDeleteTextures(coverage);if(depthCopy!=0)GL11.glDeleteTextures(depthCopy);
+        int coverage,coverageDepth,depthCopy,transBefore,transAfter,width,height;
+        void ensure(int w,int h,boolean needed,boolean privateSkyDepth) {
+            if(needed && coverage!=0 && width==w && height==h && (!privateSkyDepth || coverageDepth!=0))return;
+            if(coverage!=0)GL11.glDeleteTextures(coverage);if(coverageDepth!=0)GL11.glDeleteTextures(coverageDepth);
+            if(depthCopy!=0)GL11.glDeleteTextures(depthCopy);
             if(transBefore!=0)GL11.glDeleteTextures(transBefore);if(transAfter!=0)GL11.glDeleteTextures(transAfter);
-            coverage=depthCopy=transBefore=transAfter=0;
+            coverage=coverageDepth=depthCopy=transBefore=transAfter=0;
             width=w;height=h;
             if(!needed)return;
             transBefore=SkyVanillaScene.image(GL30.GL_RGBA16F,w,h,GL11.GL_RGBA,GL11.GL_FLOAT);
             transAfter=SkyVanillaScene.image(GL30.GL_RGBA16F,w,h,GL11.GL_RGBA,GL11.GL_FLOAT);
             coverage=SkyVanillaScene.image(GL30.GL_RG32F,w,h,GL30.GL_RG,GL11.GL_FLOAT);
+            if(privateSkyDepth)coverageDepth=SkyVanillaScene.image(GL30.GL_DEPTH_COMPONENT32F,w,h,GL11.GL_DEPTH_COMPONENT,GL11.GL_FLOAT);
             depthCopy=SkyVanillaScene.image(GL30.GL_DEPTH_COMPONENT32F,w,h,GL11.GL_DEPTH_COMPONENT,GL11.GL_FLOAT);
         }
-        @Override public void close(){scene.close();GL30.glDeleteFramebuffers(worldFbo);GL30.glDeleteFramebuffers(coverageFbo);GL30.glDeleteFramebuffers(finalFbo);GL30.glDeleteFramebuffers(hdrFbo);if(coverage!=0)GL11.glDeleteTextures(coverage);if(depthCopy!=0)GL11.glDeleteTextures(depthCopy);if(transBefore!=0)GL11.glDeleteTextures(transBefore);if(transAfter!=0)GL11.glDeleteTextures(transAfter);}
+        @Override public void close(){scene.close();GL30.glDeleteFramebuffers(worldFbo);GL30.glDeleteFramebuffers(coverageFbo);GL30.glDeleteFramebuffers(finalFbo);GL30.glDeleteFramebuffers(hdrFbo);if(coverage!=0)GL11.glDeleteTextures(coverage);if(coverageDepth!=0)GL11.glDeleteTextures(coverageDepth);if(depthCopy!=0)GL11.glDeleteTextures(depthCopy);if(transBefore!=0)GL11.glDeleteTextures(transBefore);if(transAfter!=0)GL11.glDeleteTextures(transAfter);}
     }
 
     /** Called before the real renderLevel, before any world/shadow/portal view is entered. */
@@ -388,8 +392,10 @@ public final class SkyWindowRenderer {
     }
     private static void drawWindowPositions(Frame f,SkyGlProgram program,PositionBatch batch) {
         if(batch.count==0)return;
-        program.drawPositions(batch.data,batch.count);
-        if(f.diagnose){f.geometryDrawCalls++;f.geometryUploadBytes+=(long)batch.count*Float.BYTES;}
+        boolean uploaded;
+        if(f.geometryCacheable)uploaded=program.drawPositions(batch);
+        else {program.drawPositions(batch.data,batch.count);uploaded=batch.count>0;}
+        if(f.diagnose){f.geometryDrawCalls++;if(uploaded)f.geometryUploadBytes+=(long)batch.count*Float.BYTES;}
     }
     /** Immutable, borrowed-name snapshot for the meter only. Never exposes a mutable Frame/Gpu. */
     record MeterView(long token,boolean root,boolean portal,int slot,boolean shadow,
@@ -570,7 +576,7 @@ public final class SkyWindowRenderer {
             f.clip=ModCompat.portalClip(f.camera);
             if(!worldTarget(f,g,iris))return;
             boolean needsProvenance=LEGACY_RENDER_PATH || FIXTURE_INPUTS || f.lateResolve;
-            g.ensure(f.width,f.height,needsProvenance);
+
             f.rasterProjection.set(f.projection);
             // Same shader-side subrectangle convention as Iris/ITRP; never apply scale twice.
             SkyWindowMath.rasterProjection(f.projection,f.scale.x,f.scale.y,f.jitter.x,f.jitter.y,f.rasterProjection);
@@ -584,24 +590,46 @@ public final class SkyWindowRenderer {
                     f.diagnose?reason -> f.itrpReason=reason:null);
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER,g.worldFbo);
             // Private alias only: never rewrite a foreign Iris FBO's draw routing or attachments.
-            attach(GL30.GL_COLOR_ATTACHMENT1,f.itrpMaterial==null?0:f.itrpMaterial.solid());
+            f.genericPackLateOverlay=iris && f.itrpMaterial==null;
+                          g.ensure(f.width,f.height,needsProvenance,f.genericPackLateOverlay);
+
+             attach(GL30.GL_COLOR_ATTACHMENT1,f.itrpMaterial==null?0:f.itrpMaterial.solid());
             attach(GL30.GL_COLOR_ATTACHMENT2,f.itrpMaterial==null?0:f.itrpMaterial.normal());
             if(f.itrpMaterial!=null)GL20.glDrawBuffers(new int[]{GL30.GL_COLOR_ATTACHMENT0,GL30.GL_COLOR_ATTACHMENT1,GL30.GL_COLOR_ATTACHMENT2});
             else GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
             checkFramebuffer("world sky material alias");GL11.glViewport(0,0,f.width,f.height);
-            SkyGlScope.clean();GL11.glEnable(GL11.GL_DEPTH_TEST);GL11.glDepthFunc(GL11.GL_GEQUAL);GL11.glDepthMask(true);
-            clip(f);draw(f,g,0,false);
-            if(f.diagnose) f.opaqueDrawn=true;
-            // Nearest-surface provenance is read only by Iris/DH late resolve or explicit fixture readback.
-            if(needsProvenance) {
-                GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER,g.coverageFbo);
-                attach(GL30.GL_COLOR_ATTACHMENT0,g.coverage);attach(GL30.GL_DEPTH_ATTACHMENT,f.worldDepth);
-                GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);checkFramebuffer("sky provenance");
-                GL30.glClearBufferfv(GL11.GL_COLOR,0,new float[]{0,0,0,0});GL11.glDepthFunc(GL11.GL_EQUAL);GL11.glDepthMask(false);
-                draw(f,g,1,false);
-                if(f.diagnose) f.coverageDrawn=true;
-            }
-            if(diagnostics++<3)SkyboxBlockMod.LOGGER.info("[skyboxblock] isolated opaque view={} blocks={} materials={} target={}x{} Iris={} scale={} jitter={} supplement(columns/chunks/entries/distance/frustum-out/in)={}/{}/{}/{}/{}/{}",f.token,f.blocks(),f.batches.size(),f.width,f.height,ModCompat.irisActive(),f.scale,f.jitter,f.supplementColumnsVisited,f.supplementChunksVisited,f.supplementEntriesVisited,f.supplementDistanceCandidates,f.supplementFrustumRejected,f.supplementFrustumAccepted);
+             if(f.genericPackLateOverlay) {
+                 // Keep unverified shaderpacks G-buffer, depth and deferred/AO inputs untouched.
+                 GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER,g.coverageFbo);
+                 attach(GL30.GL_COLOR_ATTACHMENT0,g.coverage);attach(GL30.GL_DEPTH_ATTACHMENT,g.coverageDepth);
+                 GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);checkFramebuffer("sky private provenance");
+                 GL11.glViewport(0,0,f.width,f.height);SkyGlScope.clean();
+                 GL30.glClearBufferfv(GL11.GL_COLOR,0,new float[]{0,0,0,0});
+                 GL30.glClearBufferfv(GL11.GL_DEPTH,0,new float[]{0});
+                 GL11.glEnable(GL11.GL_DEPTH_TEST);GL11.glDepthFunc(GL11.GL_GEQUAL);GL11.glDepthMask(true);
+                 clip(f);draw(f,g,1,false);
+                 f.opaqueDrawn=f.coverageDrawn=true;
+             } else {
+                 GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER,g.worldFbo);
+                 attach(GL30.GL_COLOR_ATTACHMENT1,f.itrpMaterial==null?0:f.itrpMaterial.solid());
+                 attach(GL30.GL_COLOR_ATTACHMENT2,f.itrpMaterial==null?0:f.itrpMaterial.normal());
+                 if(f.itrpMaterial!=null)GL20.glDrawBuffers(new int[]{GL30.GL_COLOR_ATTACHMENT0,GL30.GL_COLOR_ATTACHMENT1,GL30.GL_COLOR_ATTACHMENT2});
+                 else GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
+                 checkFramebuffer("world sky material alias");GL11.glViewport(0,0,f.width,f.height);
+                 SkyGlScope.clean();GL11.glEnable(GL11.GL_DEPTH_TEST);GL11.glDepthFunc(GL11.GL_GEQUAL);GL11.glDepthMask(true);
+                 clip(f);draw(f,g,0,false);
+                 if(f.diagnose) f.opaqueDrawn=true;
+                 if(needsProvenance) {
+                     GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER,g.coverageFbo);
+                     attach(GL30.GL_COLOR_ATTACHMENT0,g.coverage);attach(GL30.GL_DEPTH_ATTACHMENT,f.worldDepth);
+                     GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);checkFramebuffer("sky provenance");
+                     GL30.glClearBufferfv(GL11.GL_COLOR,0,new float[]{0,0,0,0});
+                     GL11.glDepthFunc(GL11.GL_EQUAL);GL11.glDepthMask(false);
+                     draw(f,g,1,false);
+                     if(f.diagnose) f.coverageDrawn=true;
+                 }
+             }
+             if(diagnostics++<3)SkyboxBlockMod.LOGGER.info("[skyboxblock] isolated opaque view={} blocks={} materials={} target={}x{} Iris={} scale={} jitter={} supplement(columns/chunks/entries/distance/frustum-out/in)={}/{}/{}/{}/{}/{}",f.token,f.blocks(),f.batches.size(),f.width,f.height,ModCompat.irisActive(),f.scale,f.jitter,f.supplementColumnsVisited,f.supplementChunksVisited,f.supplementEntriesVisited,f.supplementDistanceCandidates,f.supplementFrustumRejected,f.supplementFrustumAccepted);
         }
     }
     private static boolean worldTarget(Frame f,Gpu g,boolean iris) {
@@ -764,9 +792,10 @@ public final class SkyWindowRenderer {
         }
     }
     /** Iris final-pass entry is still before native hand depth clear, and includes Iris's own hand depth. */
+    static boolean shouldCaptureLateTransparency(boolean iris) {return !iris;}
     public static void beforeIrisFinal() {
         Frame f=FRAMES.peek();if(f==null||!f.lateResolve||!f.drawn||!f.worldTargetReady||f.batches.isEmpty()||f.shadow)return;
-        captureLateTransparency(f);
+        if(shouldCaptureLateTransparency(ModCompat.irisActive()))captureLateTransparency(f);
         try(SkyGlScope ignored=new SkyGlScope()){copyDepth(f,gpu(f));}
     }
     /** Runs immediately after the real per-view Iris final pass, not a HUD/end-frame overlay. */
@@ -815,7 +844,8 @@ public final class SkyWindowRenderer {
         window.vector4("Viewport",viewport[0],viewport[1],viewport[2],viewport[3]);
         window.vector2("DepthScale",display?f.scale.x:1,display?f.scale.y:1);
         window.vector2("DepthOffset",display?f.jitter.x*.5F:0,display?f.jitter.y*.5F:0);
-        window.integer("Pass",pass);window.integer("ItrpMaterial",pass==0&&f.itrpMaterial!=null?1:0);window.integer("Clipping",f.clip==null?0:1);
+        window.integer("Pass",pass);window.integer("ItrpMaterial",pass==0&&f.itrpMaterial!=null?1:0);
+         window.integer("IndependentCoverageDepth",f.genericPackLateOverlay?1:0);window.integer("Clipping",f.clip==null?0:1);
         Vector4f clip=f.clip==null?new Vector4f(0,0,0,1):f.clip;
         window.vector4("ClipPlane",clip.x,clip.y,clip.z,clip.w);
         window.texture("Coverage",1,g.coverage,nearest);window.texture("WorldDepth",2,g.depthCopy,nearest);

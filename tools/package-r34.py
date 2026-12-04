@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def main():
  acceptance=json.loads((ROOT/'build/reports/r34-final-acceptance.json').read_text(encoding='utf-8'));assert acceptance['passed']
- report=ROOT/'docs/EDGES-R34-DELIVERY-2026-10-24.md';review=ROOT/'docs/INDEPENDENT-R34-DEEPSEEK-READONLY-2026-10-24.md';assert report.is_file() and review.is_file()
+ report=ROOT/'docs/EDGES-R34-DELIVERY-2026-10-24.md';review=ROOT/'docs/INDEPENDENT-R34-READONLY-2026-10-24.md';assert report.is_file() and review.is_file()
  jar=ROOT/'build/libs/skyboxblock-1.0.3-test.4-r34.jar';assert sha(jar)==acceptance['jarSha256']
  frozen=ROOT.parent/'artifacts/snapshots/skybox-r34-candidate-before-review-20261024.zip'
  with zipfile.ZipFile(frozen) as z:
@@ -33,7 +33,7 @@ def main():
    p=scenes[index];inputs += [p,p.with_suffix('.png')]
  with zipfile.ZipFile(source,'x',zipfile.ZIP_DEFLATED) as z:
   for p in dict.fromkeys(inputs):z.write(p,'skybox-mod/'+p.relative_to(ROOT).as_posix())
- manifest=dict(version=acceptance['version'],jarSha256=sha(jar),independentReview='deepseek-official/deepseek-flash',files=[dict(name=p.name,bytes=p.stat().st_size,sha256=sha(p)) for p in destination.iterdir() if p.is_file()],noInstanceOrWorldWrites=True)
+ manifest=dict(version=acceptance['version'],jarSha256=sha(jar),independentReview='gpt-6.1-terra',files=[dict(name=p.name,bytes=p.stat().st_size,sha256=sha(p)) for p in destination.iterdir() if p.is_file()],noInstanceOrWorldWrites=True)
  (destination/'MANIFEST.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
  snapshot=ROOT.parent/'artifacts/snapshots/skybox-r34-final-delivery-20261024.zip';assert not snapshot.exists()
  with zipfile.ZipFile(snapshot,'x',zipfile.ZIP_DEFLATED) as z:

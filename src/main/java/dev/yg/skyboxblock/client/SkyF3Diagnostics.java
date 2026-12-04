@@ -152,7 +152,7 @@ public final class SkyF3Diagnostics {
         String ip=translated(translator,s.portalSlot>=0||"PORTAL".equals(s.viewKind)?"state_portal":s.immersivePortals?"state_loaded":"state_off",
                 s.portalSlot>=0||"PORTAL".equals(s.viewKind)?"portal":s.immersivePortals?"loaded":"off");
         rows.add(String.format(Locale.ROOT,translated(translator,"compatibility","Iris %s · Sodium %s · DH %s · IP %s"),iris,sodium,dh,ip));
-        String reason=shortReason(s.itrpFailure);
+        String reason=localizedReason(translator,s.itrpFailure);
         String itrpKey = s.itrpMaterial && s.itrpBackground ? "itrp_mrt_background"
                 : s.itrpMaterial ? "itrp_mrt_only" : s.itrpBackground ? "itrp_background_only" : "itrp_skipped";
         String itrp = translated(translator, itrpKey,
@@ -192,6 +192,7 @@ public final class SkyF3Diagnostics {
             case "final sky canvas unavailable"->"reason_final_canvas";
             case "final depth unavailable"->"reason_final_depth";
             case "final not reached"->"reason_final_not_reached";
+            case "pack/Iris not verified"->"reason_pack_not_verified";
             default->null;
         };
         return key==null?shortReason(reason):translated(translator,key,shortReason(reason));
@@ -213,9 +214,17 @@ public final class SkyF3Diagnostics {
             if (ids.subList(0, i).contains(id)) continue;
             if (count++ != 0) text.append(separator);
             if (id.startsWith("skyboxblock:")) id = id.substring("skyboxblock:".length());
-            text.append(shortText(id, 18));
+            text.append(shortText(localizedStyle(id,translator),18));
         }
         return text.isEmpty() ? "-" : text.toString();
+    }
+    private static String localizedStyle(String id,Function<String,String> translator) {
+        String shortKey="skyboxblock.debug.f3.style_"+id;
+        String shortName=translator.apply(shortKey);
+        if(shortName!=null&&!shortName.equals(shortKey))return shortName;
+        String key="block.skyboxblock."+id;
+        String name=translator.apply(key);
+        return name==null||name.equals(key)?id:name;
     }
     static String shortReason(String reason) { return shortText(reason, 44); }
     private static String shortText(String text, int maximum) {
