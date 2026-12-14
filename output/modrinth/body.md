@@ -173,7 +173,7 @@ debug=false
 
 早期结构设计参考 [Literal Sky Block](https://github.com/latvian-dev/literal-sky-block)（2022 Kristiāns Micītis / MIT），当前渲染管线已重写，不宣称是其完整移植。
 
-**AI 协作**：本项目 AI 协作为 OpenAI GPT 系列模型，按阶段与角色分别署名 GPT-6.1-terra、GPT-6.1-sol、GPT-6.2-sol、GPT-6.2-astra，均为署名标签，不构成独立版权主张。人机分工逐条记录在仓库 [`AUTHORS.md`](https://github.com/BingShanFengXue/skyboxblock/blob/main/AUTHORS.md)。
+**AI 协作**：GPT-6.1-terra、GPT-6.1-sol、GPT-6.2-sol、GPT-6.2-astra、GPT-6.3-astra。贡献者名单见仓库 [`AUTHORS.md`](https://github.com/BingShanFengXue/skyboxblock/blob/main/AUTHORS.md)；署名不构成独立版权主张。
 
 ---
 

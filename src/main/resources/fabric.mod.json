@@ -8,10 +8,11 @@
     "Bing6512"
   ],
   "contributors": [
-    "GPT-6.2-sol - main AI-assisted engineering and verification",
-    "GPT-6.1-sol - R34-R36 engineering and review subagents",
-    "GPT-6.1-terra - early AI-assisted implementation",
-    "GPT-6.2-astra - R40-R41 engineering subtasks"
+    "GPT-6.1-terra",
+    "GPT-6.1-sol",
+    "GPT-6.2-sol",
+    "GPT-6.2-astra",
+    "GPT-6.3-astra"
   ],
   "contact": {},
   "license": "MIT",
@@ -20,6 +21,9 @@
   "entrypoints": {
     "main": [
       "dev.yg.skyboxblock.SkyboxBlockMod"
+    ],
+    "modmenu": [
+      "dev.yg.skyboxblock.client.surface.SurfaceModMenu"
     ],
     "client": [
       "dev.yg.skyboxblock.client.SkyboxBlockClient"

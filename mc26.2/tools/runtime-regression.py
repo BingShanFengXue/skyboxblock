@@ -25,6 +25,7 @@ TEMPLATE_WORLD = Path(os.environ.get('SKYBOX_TEMPLATE_WORLD', str(SOURCE / 'save
 JAVA = Path(os.environ.get('SKYBOX_JAVA25_EXE', r'C:\Program Files\Java\jdk-25.0.4.1\bin\java.exe'))
 FIXTURE = PROJECT / 'build' / 'fixture262-control.jar'
 PACKS = ['iterationRP Alpha 0.8.31.zip', 'ComplementaryReimagined_r5.9.3.zip', 'photon_v1.4.zip', 'BSL_v10.1.1.zip']
+RESULT_POLL_SECONDS = .2
 
 
 def write_json(path: Path, data) -> None:
@@ -182,20 +183,80 @@ def process_alive(pid):
         kernel.CloseHandle(handle)
 
 
+if os.name == 'nt':
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    _kernel32 = ctypes.WinDLL('kernel32', use_last_error=True)
+    _create_file = _kernel32.CreateFileW
+    _create_file.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+                             wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    _create_file.restype = wintypes.HANDLE
+    _close_handle = _kernel32.CloseHandle
+    _close_handle.argtypes = [wintypes.HANDLE]
+    _close_handle.restype = wintypes.BOOL
+    _invalid_handle = ctypes.c_void_p(-1).value
+    _generic_read = 0x80000000
+    _share_read, _share_write, _share_delete = 1, 2, 4
+    _open_existing, _file_attribute_normal = 3, 0x80
+
+
+def read_result_text(path):
+    if os.name != 'nt':
+        return path.read_text(encoding='utf-8')
+    # The fixture publishes by replacing the destination, not by writing it in place.
+    handle = _create_file(os.fspath(path), _generic_read, _share_read | _share_write | _share_delete,
+                          None, _open_existing, _file_attribute_normal, None)
+    if handle == _invalid_handle:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+    except BaseException:
+        _close_handle(handle)  # The CRT only owns the handle after successful transfer.
+        raise
+    try:
+        with os.fdopen(fd, 'r', encoding='utf-8', closefd=False) as stream:
+            return stream.read()
+    finally:
+        os.close(fd)
+
+
+def result_stamp(path):
+    # Directory enumeration supplies metadata for ordinary files on Windows without
+    # opening result.json. Repeatedly opening the old target can block a legacy
+    # replacement even when the existing handle shares DELETE.
+    try:
+        with os.scandir(path.parent) as entries:
+            for entry in entries:
+                if entry.name == path.name:
+                    stat = entry.stat(follow_symlinks=False)
+                    return (stat.st_mtime_ns, stat.st_size, stat.st_ctime_ns)
+    except FileNotFoundError:
+        pass
+    return None
+
+
 def call(args):
     case, game, control = paths(args.name)
     payload = json.loads(Path(args.file).read_text(encoding='utf-8')) if args.file else json.loads(args.json)
     payload.setdefault('id', uuid.uuid4().hex)
+    result_path = control / 'result.json'
+    prior_stamp = result_stamp(result_path) if os.name == 'nt' else None
     write_json(control / 'request.json', payload)
     deadline = time.monotonic() + args.timeout
-    result_path = control / 'result.json'
     process_path = case / 'process.json'
     pid = json.loads(process_path.read_text(encoding='utf-8'))['pid'] if process_path.exists() else None
     while time.monotonic() < deadline:
         if pid and not process_alive(pid):
             raise RuntimeError(f'Fixture JVM {pid} exited; inspect {case / "client.log"}')
         try:
-            result = json.loads(result_path.read_text(encoding='utf-8'))
+            if os.name == 'nt':
+                published = result_stamp(result_path)
+                if published is None or published == prior_stamp:
+                    time.sleep(RESULT_POLL_SECONDS)
+                    continue
+            result = json.loads(read_result_text(result_path))
             if result.get('id') == payload['id']:
                 label = payload.get('capture', payload['id']).replace('.png', '')
                 write_json(control / (label + '.json'), result)
@@ -203,9 +264,11 @@ def call(args):
                 if not result['ok']:
                     raise RuntimeError(result.get('error'))
                 return result
+            if os.name == 'nt':
+                prior_stamp = published
         except (FileNotFoundError, PermissionError, json.JSONDecodeError):
             pass
-        time.sleep(.2)
+        time.sleep(RESULT_POLL_SECONDS)
     raise TimeoutError(f'Fixture response timed out: {case}; inspect client.log')
 
 

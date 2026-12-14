@@ -40,12 +40,19 @@ tasks.configureEach { task ->
 repositories {
     mavenCentral()
     maven { url = 'https://maven.fabricmc.net/' }
+    maven {
+        url = 'https://maven.terraformersmc.com/releases/'
+        content { includeModule('com.terraformersmc', 'modmenu') }
+    }
 }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    def menuJar = project.findProperty('modmenu_jar')
+    if (menuJar) compileOnly files(menuJar)
+    else compileOnly('com.terraformersmc:modmenu:20.0.5') { transitive = false }
 }
 
 // fabric.mod.json 里的 ${version} 必须在这里替换，否则 Loader 会把它当成字面版本号。
@@ -111,6 +118,24 @@ if (project.minecraft_version == '26.3') {
     }
 }
 
+// Independent surfaces share the pure core and preserve version-specific render contracts.
+['surfaceCoreTest': 'dev.yg.skyboxblock.surface.SurfaceCoreRegression',
+ 'surfaceServerTest': 'dev.yg.skyboxblock.surface.server.SurfaceServerRegression',
+ 'surfaceClientTest': 'dev.yg.skyboxblock.client.surface.SurfaceClientRegression',
+ 'surfaceGeometryTest': 'dev.yg.skyboxblock.client.SkySurfaceGeometryRegression'].each { taskName, entryPoint ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        dependsOn tasks.named('testClasses')
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = entryPoint
+        enableAssertions = true
+    }
+}
+tasks.named('check') { dependsOn 'surfaceCoreTest', 'surfaceServerTest', 'surfaceClientTest', 'surfaceGeometryTest' }
+tasks.matching { it.name == 'regAll' }.configureEach {
+    dependsOn 'surfaceCoreTest', 'surfaceServerTest', 'surfaceClientTest', 'surfaceGeometryTest'
+}
+
 // 回归套件（纯逻辑，不需要 OpenGL/游戏窗口）：从 1.21.1 主线移植过来，逐个跑并落盘报告。
 [
         'SkyEnvironmentRegression'      : 'dev.yg.skyboxblock.client.SkyEnvironmentRegression',
@@ -155,8 +180,8 @@ tasks.register('regLocalizationRegression', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.yg.skyboxblock.LocalizationRegression'
     args project.projectDir.absolutePath
-    def reference = file('../skybox-mod')
-    if (reference.isDirectory()) args reference.absolutePath
+    def reference = project.projectDir.parentFile
+    if (new File(reference, 'src/main/resources/assets/skyboxblock/lang').isDirectory()) args reference.absolutePath
 }
 
 tasks.register('regAll') {
@@ -259,4 +284,18 @@ tasks.register('dumpCp') {
         f.setText(cp.asPath, 'UTF-8')
         logger.lifecycle("classpath entries: ${cp.files.size()} -> ${f}")
     }
+}
+
+// Independent owned GUI probe. Never included in the production artifact.
+sourceSets {
+    surfaceUiProbe {
+        java.setSrcDirs(['src/surfaceUiProbe/java'])
+        resources.setSrcDirs(['src/surfaceUiProbe/resources'])
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+tasks.register('surfaceUiProbeJar', Jar) {
+    dependsOn tasks.named('surfaceUiProbeClasses')
+    from sourceSets.surfaceUiProbe.output
+    archiveFileName.set('skybox-gui-probe-r41-mc26.2.jar')
 }

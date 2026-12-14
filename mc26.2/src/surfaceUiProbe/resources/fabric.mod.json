@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "skybox_surface_ui_probe",
+  "version": "0.1.0-r41",
+  "name": "Skybox owned GUI probe",
+  "environment": "client",
+  "mixins": [
+    "skybox-ui-probe.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.2",
+    "skyboxblock": "*"
+  }
+}

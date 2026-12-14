@@ -125,12 +125,15 @@ public final class SkyboxBlockMod implements ModInitializer {
         SKY_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("sky_block"),
                 net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder
                         .create(SkyBlockEntity::new, allBlocks.toArray(SkyBlock[]::new)).build());
+        dev.yg.skyboxblock.surface.server.SurfaceServer.register();
         SKY_TAB = Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("sky"), FabricCreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.skyboxblock.sky"))
                 .icon(() -> new ItemStack(SKY_BLOCK))
                 .displayItems((parameters, output) -> {
                     SKY_BLOCKS.values().forEach(output::accept);
                     CUSTOM_CREATIVE.forEach(output::accept);
+                    output.accept(dev.yg.skyboxblock.surface.SurfaceItems.EDITOR);
+                    output.accept(dev.yg.skyboxblock.surface.SurfaceItems.TEMPLATE);
                 }).build());
         dev.yg.skyboxblock.network.SkyboxNetworking.register();
         dev.yg.skyboxblock.server.SkyboxServerCommands.register();

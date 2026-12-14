@@ -1,5 +1,15 @@
 # Sky Box Block（天空盒方块）
 
+## 天空面编辑器 test.22（2026-12-14）
+
+`1.0.8-test.22-editor` 同步支持 1.21.1 和 26.2。新建与修改中的草稿离开时会提示确认。底栏提供创建或保存、放弃草稿和当前表面的删除确认。朝向使用六向下拉菜单，右上角箭头可撤销或重做本地草稿修改。
+
+在「模组菜单 → Sky Box Block → 配置」或编辑器主页的「辅助网格设置」选择显示时机。默认仅编辑时显示，选择「瞄准时」即可在手持编辑器对准表面时显示网格。详见[操作说明和双版验收](<docs/EDITOR-TEST22-2026-12-14.md>)。
+
+## Q3 性能优化第一阶段（2026-12-12）
+
+第一批低风险 CPU 热路径优化已完成。1.21.1 两轮同轨对照中，补收 CPU 阶段和帧尾间隔中位数均下降，幅度随运行漂移；26.2 两轮补收 CPU 中位数下降约 8–9%，整帧无稳定提升。见 [Q3 阶段报告](<docs/Q3-PERFORMANCE-2026-12-12.md>)。
+
 ## 大型建筑性能修复（2026-11-29）
 
 1.21.1 与 26.2 均存在大量天空盒实体逐帧收集、补扫和重拼几何的共同热路径。1.21.1 新增面可见掩码 epoch、primitive 去重与批次缓冲池，并对无 Iris 活动/DH/IP 的静止根视图复用 mesh；编辑方块、区块载入/卸载、相机或矩阵变化都会使其失效并回退重建。60,216 块壳体的隐藏客户端同机 A/B 中，天空开启 P50/P95 从 40.17/52.67 ms 降至 4.92/6.08 ms，八阶段截图逐像素一致。详见[根因与验证报告](<docs/SKYBOX-PERFORMANCE-ROOT-CAUSE-2026-11-29-1211.md>)。
@@ -151,7 +161,7 @@
 
 Minecraft **1.21.1 / Fabric** 模组。R28历史候选 **1.0.2-test.8 / R28**：修复光影白天密闭天空墙内手臂渐白的HDR测光反馈；原生/FSR手部时序360/360，泛光与自动曝光保持开启，见[R28专项报告](<docs/HAND-EXPOSURE-R28-DELIVERY-2026-10-22.md>)。**R28广泛回归保留透明层3675/3684；R29同包充分稳定专项为3680/3684，仍保留4项恢复红项。整体验收未通过，本包仍非正式版**。R29完成9次实机、477场景采集，参照预算与严格报告分列，见[透明层验证交付](<docs/TRANSPARENCY-R29-DELIVERY-2026-10-22.md>)；其余发布边界仍见[发布差距](<docs/RELEASE-READINESS-2026-10-22.md>)。test.7邻接AO修复继续保留，原记录见[R27报告](<docs/VANILLA-AO-R27-DELIVERY-2026-10-20.md>)。R26 的月亮方向、晨昏、夜间蓝晕修正及原版天空盒方块独立云高配置、`/skyboxblock` 命令继续保留。默认云高仍为 **Y=192**；物品/选框对齐、嵌套Iris状态恢复继续保留。详见[R26修正与验证报告](<docs/VANILLA-SKY-R26-DELIVERY-2026-10-20.md>)和[云高命令说明](<docs/VANILLA-CLOUD-HEIGHT.md>)。按用户最新要求，沉浸式传送门兼容工作已停止，R25仅保留为[历史试验](<docs/PRACTICAL-R25-DELIVERY-2026-10-20.md>)。仅保留 `sky_block`；天空、日月星和立体云独立生成，生产渲染不从世界颜色画面抓取天空。以下test.4数字属于历史已验收基线，不冒充test.8完整发布验收。
 
-- 项目作者：**Bing6512**；早期 AI 协作和本轮贡献见[贡献记录](<AUTHORS.md>)。
+- 项目作者：**Bing6512**；AI 贡献者名单见 [AUTHORS](<AUTHORS.md>)。
 - 模组 ID：`skyboxblock`；创造标签页：「天空盒方块」。
 - 当前构建：[skyboxblock-1.0.2-test.9-r30.8.jar](<build/libs/skyboxblock-1.0.2-test.9-r30.8.jar>)；[test.8历史包](<build/libs/skyboxblock-1.0.2-test.8.jar>)；[历史test.4基线](<build/libs/skyboxblock-1.0.2-test.4.jar>)原样保留。
 - 最新验证：[R29透明层同包验证](<docs/TRANSPARENCY-R29-DELIVERY-2026-10-22.md>)、[执行记录](<docs/TRANSPARENCY-R29-WORKLOG-2026-10-22.md>)；既有[手臂渐白修复](<docs/HAND-EXPOSURE-R28-DELIVERY-2026-10-22.md>)与[整体发布差距](<docs/RELEASE-READINESS-2026-10-22.md>)保留。
@@ -283,7 +293,7 @@ python tools/verify-skybox-package.py
     > 改动说明：原图经用户提亮（gamma 0.55）后由本项目以 Lanczos 缩至 4096×2048 RGB PNG；对应的方块缩略图与物品图标由该图派生，同受 CC BY 4.0 约束。
   - 逐件协议、作者与来源页见[素材清单](<docs/third-party-evidence/asset-manifest.csv>)，逐来源署名模板见[来源与协议](<docs/third-party-evidence/sources-and-licenses.md>)，完整分类见[来源与第三方声明第 7 节](<THIRD_PARTY_NOTICES.md>)。
 - 当前[方块贴图](<src/main/resources/assets/skyboxblock/textures/block/sky_block.png>)与[图标](<src/main/resources/assets/skyboxblock/icon.png>)均逐像素吻合[自有生成器](<tools/gen-skybox-textures.py>)；标记为本项目原创生成资源（AI辅助）。日月／云采用运行时游戏资源，不重新分发 Minecraft 原始日月云贴图。
-- **AI署名**：本项目 AI 协作为 OpenAI GPT 系列模型，按阶段与角色分别署名 **GPT-6.1-terra**（早期实现辅助）、**GPT-6.1-sol**（R34–R36 工程与审查子个体）、**GPT-6.2-sol**（R35–R36、R40–R41 主工程）、**GPT-6.2-astra**（R40–R41 工程子任务）。均为署名标签，不构成独立版权主张；人机分工逐条记录见 [AUTHORS.md](<AUTHORS.md>)。
+- **AI署名**：**GPT-6.1-terra**、**GPT-6.1-sol**、**GPT-6.2-sol**、**GPT-6.2-astra**、**GPT-6.3-astra**。贡献者名单见 [AUTHORS.md](<AUTHORS.md>)；署名不构成独立版权主张。
 
 binary/source 构建规则均携带署名与 NOTICE；作者已按本人确认更正为 **Bing6512**，新候选包实际内容会逐包核验。旧冻结包保持原始历史字节，不静默覆盖。
 

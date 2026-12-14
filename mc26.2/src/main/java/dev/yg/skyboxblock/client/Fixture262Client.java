@@ -30,6 +30,7 @@ public final class Fixture262Client implements ClientModInitializer {
     private static volatile JsonObject pending;
     private static int waitFrames;
     private static boolean perfArmed;
+    private static java.lang.reflect.Method frameLockedPose;
     private static int frames;
     private static float yawStep;
     private static boolean moving;
@@ -81,7 +82,11 @@ public final class Fixture262Client implements ClientModInitializer {
             mc.options.keyUp.setDown(true);
             mc.player.setYRot(mc.player.getYRot() + yawStep);
         }
-        if (busy.get()) return;
+        if (busy.get()) {
+            if (frameLockedPose != null) try { frameLockedPose.invoke(null); }
+            catch (ReflectiveOperationException error) { failFrameLocked(pending, error); }
+            return;
+        }
         Path request = control.resolve("request.json");
         if (!Files.isRegularFile(request)) return;
         JsonObject input;
@@ -94,6 +99,15 @@ public final class Fixture262Client implements ClientModInitializer {
         } catch (Exception error) { return; } // An atomic rename is recommended; incomplete requests are retried.
         try {
             if (input.has("stop")) { finish(input, null); mc.stop(); return; }
+            if (input.has("frameLocked")) {
+                String mode = input.get("frameLocked").getAsString();
+                if ((!mode.equals("fixed") && !mode.equals("turn")) || !input.has("perf")
+                        || input.get("perf").getAsInt() != 720 || input.has("yawStep")
+                        || (input.has("moving") && input.get("moving").getAsBoolean()))
+                    throw new IllegalArgumentException("frameLocked requires fixed/turn, perf=720 and no tick motion");
+                moving = false;
+                mc.options.keyUp.setDown(false);
+            }
             if (input.has("shader")) setShader(input.get("shader").getAsString());
             if (input.has("reload")) reloading = mc.reloadResourcePacks();
             if (input.has("clientCommands")) {
@@ -120,6 +134,13 @@ public final class Fixture262Client implements ClientModInitializer {
             final var server = mc.getSingleplayerServer();
             server.execute(() -> {
                 try {
+                    if(input.has("surfaceTest") && input.has("surfaceGrantPermission") && input.get("surfaceGrantPermission").getAsBoolean()) {
+                        for(var player:server.getPlayerList().getPlayers()) {
+                            var identity=new net.minecraft.server.players.NameAndId(player.getGameProfile());
+                            server.getPlayerList().op(identity);
+                            input.addProperty("_surfaceFixtureOperator",server.getPlayerList().isOp(identity));
+                        }
+                    }
                     if (input.has("commands")) {
                         JsonArray outcomes = new JsonArray();
                         for (var command : input.getAsJsonArray("commands")) {
@@ -183,21 +204,38 @@ public final class Fixture262Client implements ClientModInitializer {
         }
         JsonObject input = pending;
         if (input == null || --waitFrames > 0) return;
+        if(input.has("surfaceTest") && !input.has("_surfaceApplied")) {
+            try {
+                SurfaceFixtureActions.apply(Minecraft.getInstance(),input);
+                input.addProperty("_surfaceApplied",true);waitFrames=60;
+            } catch(Exception error) {pending=null;finish(input,error);}
+            return;
+        }
         if (input.has("perf")) {
             try {
                 if (!perfArmed) {
                     // Reflection keeps the standalone fixture build usable with an older production jar.
-                    perf("arm", int.class, input.get("perf").getAsInt());
+                    if (input.has("frameLocked")) {
+                        frameLockedPose=Class.forName("dev.yg.skyboxblock.client.SkyRenderPerf").getMethod("applyFrameLockedPose");
+                        perf("armFrameLocked", boolean.class, input.get("frameLocked").getAsString().equals("turn"));
+                    } else perf("arm", int.class, input.get("perf").getAsInt());
                     perfArmed=true;
                     return;
                 }
-                if (!(Boolean) perf("done", null, null)) return;
+                if (!(Boolean) perf("done", null, null)) {
+                    // The next camera extraction has not run yet. Do not change the yaw at beginGame.
+                    if (frameLockedPose != null) frameLockedPose.invoke(null);
+                    return;
+                }
                 Path destination=control.resolve(input.get("id").getAsString()+".csv").normalize();
                 if (!destination.startsWith(control)) throw new IllegalArgumentException("perf path");
                 perf("save", Path.class, destination);
                 perfArmed=false;
+                frameLockedPose=null;
             } catch (ReflectiveOperationException | RuntimeException error) {
-                perfArmed=false; pending=null; finish(input,error); return;
+                if (input.has("frameLocked")) failFrameLocked(input,error);
+                else {perfArmed=false; pending=null; finish(input,error);}
+                return;
             }
         }
         pending = null;
@@ -222,6 +260,17 @@ public final class Fixture262Client implements ClientModInitializer {
         } catch (Throwable error) { finish(input, error); }
     }
 
+    private static void failFrameLocked(JsonObject input, Throwable error) {
+        Throwable cause = error instanceof java.lang.reflect.InvocationTargetException wrapped && wrapped.getCause() != null
+                ? wrapped.getCause() : error;
+        frameLockedPose = null;
+        perfArmed = false;
+        pending = null;
+        try { perf("cancelFrameLocked", null, null); }
+        catch (ReflectiveOperationException cleanup) { cause.addSuppressed(cleanup); }
+        if (input != null) finish(input, cause);
+    }
+
     private static Object perf(String method, Class<?> type, Object arg) throws ReflectiveOperationException {
         Class<?> probe=Class.forName("dev.yg.skyboxblock.client.SkyRenderPerf");
         return type==null ? probe.getMethod(method).invoke(null) : probe.getMethod(method,type).invoke(null,arg);
@@ -235,6 +284,8 @@ public final class Fixture262Client implements ClientModInitializer {
             if (error!=null) result.addProperty("error",error.toString());
             result.addProperty("frame", frames);
             if (input.has("_commands")) result.add("commands", input.get("_commands"));
+            if (input.has("surfaceTest")) result.add("surfaceState", SurfaceFixtureActions.state(mc));
+            if (input.has("_surfaceFixtureOperator")) result.add("surfaceFixtureOperator",input.get("_surfaceFixtureOperator"));
             if (input.has("_clientCommands")) result.add("clientCommands", input.get("_clientCommands"));
             if (input.has("_gpuInputs")) result.add("gpuInputs", input.get("_gpuInputs"));
             result.addProperty("windowVisible", org.lwjgl.glfw.GLFW.glfwGetWindowAttrib(mc.getWindow().handle(), org.lwjgl.glfw.GLFW.GLFW_VISIBLE) != 0);

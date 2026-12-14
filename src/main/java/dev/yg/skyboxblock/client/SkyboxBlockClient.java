@@ -22,6 +22,7 @@ public final class SkyboxBlockClient implements ClientModInitializer {
         SkyboxRegistryManifestClient.register();
         SkyboxServerState.register();
         SkyboxRenderToggle.register();
+        dev.yg.skyboxblock.client.surface.SurfaceEditorClient.register();
         CustomSkyCommand.register();
         registerCustomStylePack();
         HtmlDynamicSkyManager.register();

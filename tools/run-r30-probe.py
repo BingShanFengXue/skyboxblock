@@ -88,6 +88,7 @@ def main(argv=None):
     p.add_argument('--never-sky',action='store_true',help='Independent control: every panel request uses physical air; production mod remains loaded')
     p.add_argument('--gc',choices=['g1','zgc'],default='g1',help='Explicit owned-fixture collector; use the same collector within comparisons')
     p.add_argument('--jfr',action='store_true',help='Owned allocation-profile run only; do not compare its frame times to unprofiled runs')
+    p.add_argument('--q3-perf-capture',action='store_true',help='Enable production timing on explicit fixed-frame Q3 phases only')
     a=p.parse_args(argv)
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]+',a.label):p.error('Unique lowercase label required')
     if a.shader and a.profile not in {'iris','iris-dh'}:p.error('Shader requires an Iris profile')
@@ -103,7 +104,15 @@ def main(argv=None):
             if key+'Override' in stage:stage[key]=stage.pop(key+'Override')
     if a.never_sky:
         for stage in plan_phases:stage['material']='air'
-    duration=sum(stage['warmupSeconds']+stage['sampleSeconds'] for stage in plan_phases)
+    fixed=[stage for stage in plan_phases if 'sampleFrames' in stage]
+    if a.q3_perf_capture and not fixed:
+        p.error('Q3 production timing requires at least one fixed-frame phase')
+    if fixed and (a.mode!='performance' or a.profile!='sodium' or a.edge_stages or a.jfr):
+        p.error('Q3 fixed-frame phases require Sodium performance mode without edge readback or JFR')
+    if any(type(stage['sampleFrames']) is not int or not 60<=stage['sampleFrames']<=3000 for stage in fixed):
+        p.error('Q3 sampleFrames must be an integer in 60..3000')
+    duration=sum(stage['warmupSeconds']+((stage['sampleFrames']+(360 if stage.get('yawPerFrame') else 0))/15
+                 if 'sampleFrames' in stage else stage['sampleSeconds']) for stage in plan_phases)
     timeout=a.timeout or duration+420
     if timeout<duration:p.error('Timeout shorter than declared measurement duration')
     instance=ROOT/'build/render-regression'/a.label; instance.mkdir(parents=True,exist_ok=False)
@@ -144,6 +153,8 @@ def main(argv=None):
                 neverSkyControl=a.never_sky,allocationProfiling=a.jfr,
                 edgeStageReadback=a.edge_stages,
                 scope='owned new world only; snapshots excluded from measured phase intervals; 1Hz diagnostic sampling shared across all compared phases',inputs=pinned)
+    if fixed:
+        marker['q3ProductionTiming']=a.q3_perf_capture
     write_new(instance/'r30-owned.json',marker)
     args=[str(launch.JAVA),'-Xms1G','-Xmx'+a.heap,
           *(['-XX:+UseZGC','-XX:+ZGenerational'] if a.gc=='zgc' else ['-XX:+UseG1GC']),
@@ -151,6 +162,7 @@ def main(argv=None):
           f'-Djava.library.path={launch.NATIVES}',
           f'-Dorg.lwjgl.system.SharedLibraryExtractPath={launch.NATIVES}',
           '-Dskyboxblock.regression=false','-Dskyboxblock.debug=false','-Dskyboxblock.r30.enabled=true',
+          *(['-Dskyboxblock.perf.capture=true','-Dskyboxblock.perf.baseline=false'] if a.q3_perf_capture else []),
           '-Dskyboxblock.r34.edgeStages='+str(a.edge_stages).lower(),
           '-Dskyboxblock.r30.stateAudit='+str(a.mode!='performance').lower(),
           f'-Dskyboxblock.r30.ownedGameDir={instance.resolve()}','-cp',os.pathsep.join(classpath),

@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "dev.yg.skyboxprobe.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "SurfaceUiFixtureMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

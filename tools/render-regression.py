@@ -152,7 +152,7 @@ def main() -> int:
     parser.add_argument("--jar", type=Path, default=ROOT / "build" / "libs" / "skyboxblock-1.0.2-test.5.jar")
     parser.add_argument("--timeout", type=int, default=None,
                         help="Fixture timeout seconds; default 1800 for settled transparency, otherwise 360")
-    parser.add_argument("--suite", choices=["all", "clouds", "sky", "reference", "blue", "ambient", "handexposure", "bugs", "alignment", "seams", "seamscan", "dimensions", "transparency", "materials", "panomotion", "edges", "perf"], default="all")
+    parser.add_argument("--suite", choices=["all", "clouds", "sky", "reference", "blue", "ambient", "handexposure", "bugs", "alignment", "seams", "seamscan", "dimensions", "transparency", "materials", "panomotion", "edges", "joints", "perf"], default="all")
     parser.add_argument("--perf-baseline", action="store_true", help="Perf-only: reinstate the old render work")
     parser.add_argument("--perf-frames", type=int, default=600)
     parser.add_argument("--perf-size", choices=["1280x800", "1920x1080", "2240x1260"], default="1280x800")
@@ -192,6 +192,8 @@ def main() -> int:
                         help="Fixture-only timeline control: never place sky blocks in the transparency suite")
     parser.add_argument("--capture-jitter-bits", metavar="XXXXXXXX:YYYYYYYY",
                         help="Select a previously measured finite jitter vector by its exact float32 bits")
+    parser.add_argument("--disable-edge-history", action="store_true",
+                        help="Fixture-only: disable SkyTemporalEdgeMask while retaining current-frame depth guards")
     parser.add_argument("--animate-shader-time", action="store_true",
                         help="Keep live shader frameTimeCounter for an explicit non-frozen diagnostic")
     options = parser.parse_args()
@@ -333,7 +335,7 @@ def main() -> int:
         f"-Djava.library.path={launcher.NATIVES}", f"-Dorg.lwjgl.system.SharedLibraryExtractPath={launcher.NATIVES}",
         "-Dskyboxblock.debug=true", "-Dskyboxblock.regression=true", "-Dskyboxblock.regression.exit=true",
         f"-Dskyboxblock.regression.ownedGameDir={instance.resolve()}",
-        "-Dskyboxblock.regression.freezeShaderTime=" + str(options.suite in {"all", "transparency", "perf"} and not options.animate_shader_time).lower(),
+        "-Dskyboxblock.regression.freezeShaderTime=" + str(options.suite in {"all", "transparency", "perf", "joints"} and not options.animate_shader_time).lower(),
         "-Dskyboxblock.regression.nativeTransparencyControl=" + str(options.native_transparency_control).lower(),
         "-Dskyboxblock.regression.markerPattern=" + options.marker_pattern,
         "-Dskyboxblock.regression.captureJitterBits=" + (options.capture_jitter_bits or ""),
@@ -356,6 +358,7 @@ def main() -> int:
         "-Dskyboxblock.regression.negativePanoramaRays=" + str(options.negative_panorama_rays).lower(),
         "-Dskyboxblock.regression.negativeDarkMeter=" + str(options.negative_dark_meter).lower(),
         "-Dskyboxblock.regression.negativeSurfaceLayer=" + str(options.negative_surface_layer).lower(),
+        "-Dskyboxblock.edgeHistory=" + str(not options.disable_edge_history).lower(),
         "-Dskyboxblock.regression.negativeTransparency=" + str(options.negative_transparency).lower(),
         "-Dskyboxblock.regression.negativePrivateSkyClip=" + str(options.negative_private_sky_clip).lower(),
         "-Dskyboxblock.regression.negativeCloudBuffer=" + str(options.negative_cloud_buffer).lower(),
@@ -385,7 +388,7 @@ def main() -> int:
         "negativeGlobalFluidFreeze": options.negative_global_fluid_freeze,
         "freezeFluidTicks": options.suite in {"all","transparency"} and not options.negative_global_fluid_freeze,
         "probeClouds": not options.no_probe_clouds, "freezeClouds": True,
-        "freezeShaderTime": options.suite in {"all", "transparency", "perf"} and not options.animate_shader_time,
+        "freezeShaderTime": options.suite in {"all", "transparency", "perf", "joints"} and not options.animate_shader_time,
         "nativeTransparencyControl": options.native_transparency_control, "captureJitterBits": options.capture_jitter_bits,
         "markerPattern": options.marker_pattern, "distantGenerationPolicy": dh_policy,
         "fixtureInputIsolation": "owned-client-START_CLIENT_TICK-releaseAll-and-resetToggleKeys",
@@ -402,6 +405,7 @@ def main() -> int:
         "negativePanoramaRays": options.negative_panorama_rays,
         "negativeDarkMeter": options.negative_dark_meter,
         "negativeSurfaceLayer": options.negative_surface_layer,
+        "edgeHistoryEnabled": not options.disable_edge_history,
         "negativePrivateSkyClip": options.negative_private_sky_clip,
         "negativeCloudBuffer": options.negative_cloud_buffer,
         "heap": options.heap, "timeoutSeconds": options.timeout, "mods": selected,

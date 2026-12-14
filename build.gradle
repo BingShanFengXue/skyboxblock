@@ -27,6 +27,10 @@ def r30DhJar = localPath('r30_dh_jar', 'R30_DH_JAR') ?: dhApiJar
 repositories {
     mavenCentral()
     maven { url = 'https://maven.fabricmc.net/' }
+    maven {
+        url = 'https://maven.terraformersmc.com/releases/'
+        content { includeModule('com.terraformersmc', 'modmenu') }
+    }
 }
 
 dependencies {
@@ -36,6 +40,9 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    def menuJar = project.findProperty('modmenu_jar')
+    if (menuJar) modCompileOnly files(menuJar)
+    else modCompileOnly('com.terraformersmc:modmenu:11.0.5') { transitive = false }
     // DH API 仅编译期使用：src/main 的 DistantSkyDepth 直接 import com.seibel.distanthorizons.api.*，
     // 因此缺这个 jar 无法编译。用 -Pdh_api_jar=<path>、DH_API_JAR 环境变量或 gradle.local.properties 提供。
     if (dhApiJar == null) {
@@ -109,6 +116,21 @@ tasks.register('dumpCp') {
         logger.lifecycle("classpath entries: ${cp.files.size()} -> ${f}")
     }
 }
+
+// Independent surfaces: shared core, real protocol/commands and conservative geometry fast paths.
+['surfaceCoreTest': 'dev.yg.skyboxblock.surface.SurfaceCoreRegression',
+ 'surfaceServerTest': 'dev.yg.skyboxblock.surface.server.SurfaceServerRegression',
+ 'surfaceClientTest': 'dev.yg.skyboxblock.client.surface.SurfaceClientRegression',
+ 'surfaceGeometryTest': 'dev.yg.skyboxblock.client.SkySurfaceGeometryRegression'].each { taskName, entryPoint ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        dependsOn tasks.named('testClasses')
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = entryPoint
+        enableAssertions = true
+    }
+}
+tasks.named('check') { dependsOn 'surfaceCoreTest', 'surfaceServerTest', 'surfaceClientTest', 'surfaceGeometryTest' }
 
 // Executable, framework-free mathematical regression (no OpenGL context needed).
 tasks.register('renderMathTest', JavaExec) {
@@ -328,7 +350,7 @@ def r30ProbeDevJar = tasks.register('r30ProbeJar', Jar) {
     dependsOn tasks.named('r30ProbeClasses')
     from sourceSets.r30Probe.output
     archiveBaseName.set('skybox-validation-probe')
-    archiveVersion.set('r38')
+    archiveVersion.set('r41')
     archiveClassifier.set('dev')
     from('LICENSE') { rename { 'LICENSE_skybox_validation_probe' } }
 }
@@ -338,6 +360,6 @@ tasks.register('remapR30ProbeJar', net.fabricmc.loom.task.RemapJarTask) {
     classpath.setFrom(sourceSets.r30Probe.compileClasspath)
     addNestedDependencies.set(false)
     archiveBaseName.set('skybox-validation-probe')
-    archiveVersion.set('r38')
+    archiveVersion.set('r41')
     archiveClassifier.set('')
 }

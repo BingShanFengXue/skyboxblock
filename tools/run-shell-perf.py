@@ -48,7 +48,7 @@ def shell_boxes():
             ((x0,y0+1,z0+1),(x0,y1-1,z1-1)), ((x1,y0+1,z0+1),(x1,y1-1,z1-1))]
 
 
-def phases(warmup, sample, edit_sample, build_warmup):
+def phases(warmup, sample, edit_sample, build_warmup, q3_frames=None, q3_yaw_step=.5):
     checks = [list(p) for p in (LOW, HIGH, (0,110,0), (0,177,0), (0,141,-60),
                                (0,141,59), (-60,141,0), (59,141,0), (0,141,0))]
 
@@ -64,12 +64,17 @@ def phases(warmup, sample, edit_sample, build_warmup):
     # This fresh bedrock-only fixture starts with no sky blocks. Only these six disjoint fills place them.
     build = [fill(lo, hi, STYLE) for lo, hi in shell_boxes()]
     # The server probe is already at this pose in the previous phase, ensuring all shell chunks are loaded.
-    return [phase('empty', seconds=edit_sample),
-            phase('on-a', commands=build, warmupSeconds=build_warmup),
-            phase('off-a', False), phase('off-b', False), phase('on-b'),
-            phase('moved', seconds=edit_sample, x=43.5, z=33.5, yaw=-45, pitch=-13),
-            phase('cut', seconds=edit_sample, commands=[fill(EDIT_LOW, EDIT_HIGH, 'minecraft:air')]),
-            phase('restored', seconds=edit_sample, commands=[fill(EDIT_LOW, EDIT_HIGH, STYLE)])]
+    result = [phase('empty', seconds=edit_sample),
+              phase('on-a', commands=build, warmupSeconds=build_warmup),
+              phase('off-a', False), phase('off-b', False), phase('on-b'),
+              phase('moved', seconds=edit_sample, x=43.5, z=33.5, yaw=-45, pitch=-13),
+              phase('cut', seconds=edit_sample, commands=[fill(EDIT_LOW, EDIT_HIGH, 'minecraft:air')]),
+              phase('restored', seconds=edit_sample, commands=[fill(EDIT_LOW, EDIT_HIGH, STYLE)])]
+    if q3_frames is not None:
+        result += [phase('q3-static-on', sampleFrames=q3_frames, yawPerFrame=0),
+                   phase('q3-motion-on', sampleFrames=q3_frames, yawPerFrame=q3_yaw_step),
+                   phase('q3-motion-off', False, sampleFrames=q3_frames, yawPerFrame=q3_yaw_step)]
+    return result
 
 
 def check_disk_world(instance):
@@ -116,6 +121,63 @@ def distribution(frame_ns):
     return dict(frames=len(values), meanFps=1e9/statistics.mean(values), p50Ms=q(.50), p95Ms=q(.95), p99Ms=q(.99))
 
 
+def q3_summary(target, phase, intervals, production_timing):
+    name = phase['name']
+    request = phase['request']
+    count = request['sampleFrames']
+    with (target/phase['q3FrameRows']).open(encoding='utf-8', newline='') as stream:
+        rows = list(csv.DictReader(stream))
+    if len(rows) != count or phase['q3SampleFrames'] != count or len(intervals) != count-1:
+        raise ValueError(f'{name}: wrong fixed Q3 sample count')
+    first = int(rows[0]['root_transaction'])
+    if any(int(r['frame']) != i or int(r['root_transaction']) != first+i for i, r in enumerate(rows)):
+        raise ValueError(f'{name}: nonconsecutive Q3 root frames')
+    if [int(r['tail_interval_ns']) for r in rows] != [-1, *intervals]:
+        raise ValueError(f'{name}: tail intervals differ from raw Q3 frame rows')
+    enabled = name != 'q3-motion-off'
+    motion = bool(request['yawPerFrame'])
+    keys = ('camera_x', 'camera_y', 'camera_z', 'requested_yaw', 'view_m00', 'view_m02')
+    poses = [tuple(float(r[k]) for k in keys) for r in rows]
+    if (not all(math.isfinite(x) for pose in poses for x in pose)
+            or len({pose[:3] for pose in poses}) != 1
+            or any(not math.isclose(pose[3], request['yaw']+request['yawPerFrame']*(i+1), abs_tol=.001)
+                   for i, pose in enumerate(poses))):
+        raise ValueError(f'{name}: actual camera position or indexed yaw sequence invalid')
+    if any(int(r['render_enabled']) != enabled or int(r['section_mode']) != enabled for r in rows):
+        raise ValueError(f'{name}: render/section eligibility mismatch')
+    # Use both the full recorded change flag and actual rotation components. Ignore initial warmup transition.
+    if any(bool(int(row['view_changed'])) != motion or (poses[i][4:] != poses[i-1][4:]) != motion
+           for i, row in enumerate(rows[1:], 1)):
+        raise ValueError(f'{name}: actual view did not follow the requested motion/static control')
+    eligible = [i for i, row in enumerate(rows) if int(row['view_changed']) and not int(row['root_reused'])
+                and int(row['section_hits']) > 0 and int(row['appended_floats']) > 0]
+    reused = sum(int(row['root_reused']) for row in rows)
+    if name == 'q3-motion-on' and len(eligible) < math.ceil(.9*count):
+        raise ValueError(f'{name}: only {len(eligible)}/{count} target-branch frames (need at least 90%)')
+    if name == 'q3-static-on' and not reused:
+        raise ValueError(f'{name}: no verified root-cache reuse in fixed-camera control')
+    if not enabled and any(int(r[k]) for r in rows for k in ('root_reused', 'section_hits', 'section_rebuilds', 'float_count', 'appended_floats')):
+        raise ValueError(f'{name}: hidden-sky control unexpectedly performed geometry work')
+    result = dict(sampleFrames=count, rootReusedFrames=reused, targetFrames=len(eligible),
+                  sectionHits=sum(int(r['section_hits']) for r in rows), sectionRebuilds=sum(int(r['section_rebuilds']) for r in rows),
+                  appendedFloats=sum(int(r['appended_floats']) for r in rows), frameRows=phase['q3FrameRows'])
+    if eligible:
+        result['targetRootTailIntervals'] = distribution([int(rows[i]['tail_interval_ns']) for i in eligible if i>0])
+    if production_timing:
+        with (target/phase['q3RenderPerfRows']).open(encoding='utf-8', newline='') as stream:
+            perf = list(csv.DictReader(stream))
+        if len(perf) != count or any(int(p['frame']) != i or int(p['render_enabled']) != enabled
+                                    or int(p['faces'])*18 != int(rows[i]['float_count']) for i, p in enumerate(perf)):
+            raise ValueError(f'{name}: production timing rows do not align with probe frames')
+        if eligible:
+            times = sorted(int(perf[i]['SUPPLEMENT_CPU_ns']) for i in eligible)
+            if times[0] <= 0:
+                raise ValueError(f'{name}: missing SUPPLEMENT CPU timing on target frames')
+            result['targetSupplementCpuMs'] = {f'p{round(q*100)}': times[math.ceil(q*len(times))-1]/1e6 for q in (.5,.95,.99)}
+        result['renderPerfRows'] = phase['q3RenderPerfRows']
+    return result
+
+
 def summarize(instance):
     from PIL import Image, ImageChops
     target = instance/'r30-results'
@@ -129,7 +191,7 @@ def summarize(instance):
     for phase in report['phases']:
         name = phase['name']
         stem = f"{phase['index']:02d}-{name}"
-        off = name.startswith('off-') or name == 'empty'
+        off = name.startswith('off-') or name in {'empty', 'q3-motion-off'}
         extents = [phase['width'], phase['height'], phase['actualActiveWidth'], phase['actualActiveHeight']]
         with Image.open(target/(stem+'.png')) as image:
             private_ok = extents[2:] == [WIDTH, HEIGHT] or (off and extents[2:] == [0, 0])
@@ -154,9 +216,12 @@ def summarize(instance):
         data['phases'][name] = dict(distribution(intervals), pos=phase['actualPlayer'],
               collectedBlocks=[phase['minimumCollectedBlocks'], phase['maximumCollectedBlocks']],
               meanVertices=phase['meanCollectedVertices'], image=stem+'.png', settings=phase['serverGeometry']['settingCommandResults'])
-        off = name.startswith('off-') or name == 'empty'
+        off = name.startswith('off-') or name in {'empty', 'q3-motion-off'}
         if (phase['maximumCollectedBlocks'] == 0) != off:
             raise ValueError(f'{name} anticipated active/empty coverage but observed {data["phases"][name]}')
+
+        if 'sampleFrames' in phase['request']:
+            data['phases'][name]['q3'] = q3_summary(target, phase, intervals, report['plan'].get('q3ProductionTiming', False))
 
     def difference(a, b):
         with Image.open(target/data['phases'][a]['image']) as left, Image.open(target/data['phases'][b]['image']) as right:
@@ -183,6 +248,10 @@ def main():
     parser.add_argument('--sample', type=float, default=16)
     parser.add_argument('--build-warmup', type=float, default=25)
     parser.add_argument('--edit-sample', type=float, default=5)
+    parser.add_argument('--q3-motion', action='store_true', help='Append fixed-camera and continuous-yaw Q3 controls')
+    parser.add_argument('--q3-sample-frames', type=int, default=720, help='Measured root frames per Q3 control (60..3000)')
+    parser.add_argument('--q3-yaw-step', type=float, default=.5, help='Degrees per rendered frame in the Q3 motion phases')
+    parser.add_argument('--q3-perf-capture', action='store_true', help='Also collect production stage timers in the Q3 phases')
     parser.add_argument('--summarize-only', action='store_true')
     args = parser.parse_args()
     import re
@@ -195,11 +264,17 @@ def main():
         parser.error('explicit production JAR and positive durations required')
     # The probe handles exactly this owned gameDir, and captures screenshots outside each timing window.
     runner = module('shell_runner', ROOT/'tools/run-r30-probe.py')
-    plan = phases(args.warmup,args.sample,args.edit_sample,args.build_warmup)
+    if args.q3_perf_capture and not args.q3_motion:
+        parser.error('--q3-perf-capture requires --q3-motion')
+    if args.q3_motion and (not 60<=args.q3_sample_frames<=3000 or not .05<=abs(args.q3_yaw_step)<=10):
+        parser.error('Q3 requires 60..3000 sample frames and a yaw step magnitude of .05..10 degrees')
+    plan = phases(args.warmup,args.sample,args.edit_sample,args.build_warmup,
+                  args.q3_sample_frames if args.q3_motion else None,args.q3_yaw_step)
     runner.phases = lambda *ignored: plan
     result = runner.main(['--profile','sodium','--mode','performance','--terrain','flat',
                           '--render-distance','12','--max-fps','260','--heap','6G','--gc','zgc',
-                          '--label',args.label,'--jar',str(args.jar.resolve()),'--probe',str(args.probe.resolve())])
+                          '--label',args.label,'--jar',str(args.jar.resolve()),'--probe',str(args.probe.resolve()),
+                          *(['--q3-perf-capture'] if args.q3_perf_capture else [])])
     return summarize(instance) if result == 0 else result
 
 

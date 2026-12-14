@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.NavigableMap;
+import java.util.TreeMap;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -20,48 +22,65 @@ public final class SkyBlockSectionIndex<T> {
             this.world=new WeakReference<>(world);this.entity=new WeakReference<>(entity);this.section=section;
         }
     }
-    private final WeakHashMap<Object,Map<SkySectionGeometryCache.SectionKey,ArrayList<Handle<T>>>> worlds=new WeakHashMap<>();
+    private static final class World<T> {
+        final Map<SkySectionGeometryCache.SectionKey,ArrayList<Handle<T>>> sections=new HashMap<>();
+        final NavigableMap<Integer,NavigableMap<Integer,Set<SkySectionGeometryCache.SectionKey>>> columns=new TreeMap<>();
+        ArrayList<Handle<T>> addSection(SkySectionGeometryCache.SectionKey key) {
+            columns.computeIfAbsent(key.x(),x->new TreeMap<>()).computeIfAbsent(key.z(),z->new HashSet<>()).add(key);
+            return new ArrayList<>();
+        }
+        void removeSection(SkySectionGeometryCache.SectionKey key) {
+            sections.remove(key);
+            var row=columns.get(key.x());
+            var stack=row.get(key.z());
+            stack.remove(key);
+            if(stack.isEmpty())row.remove(key.z());
+            if(row.isEmpty())columns.remove(key.x());
+        }
+    }
+    private final WeakHashMap<Object,World<T>> worlds=new WeakHashMap<>();
     public synchronized Handle<T> add(Object world,int x,int y,int z,T entity) {
         if(world==null||entity==null)return null;
         var key=SkySectionGeometryCache.SectionKey.atBlock(x,y,z);
         Handle<T> handle=new Handle<>(world,entity,key);
-        worlds.computeIfAbsent(world,w->new HashMap<>()).computeIfAbsent(key,k->new ArrayList<>()).add(handle);
+        var indexed=worlds.computeIfAbsent(world,w->new World<>());
+        indexed.sections.computeIfAbsent(key,indexed::addSection).add(handle);
         return handle;
     }
     public synchronized void remove(Handle<T> handle) {
         if(handle==null)return;
         Object world=handle.world.get();if(world==null)return;
-        Map<SkySectionGeometryCache.SectionKey,ArrayList<Handle<T>>> sections=worlds.get(world);
-        if(sections==null)return;
-        ArrayList<Handle<T>> members=sections.get(handle.section);if(members==null)return;
-        members.remove(handle);if(members.isEmpty())sections.remove(handle.section);
-        if(sections.isEmpty())worlds.remove(world);
+        World<T> indexed=worlds.get(world);
+        if(indexed==null)return;
+        ArrayList<Handle<T>> members=indexed.sections.get(handle.section);if(members==null)return;
+        members.remove(handle);if(members.isEmpty())indexed.removeSection(handle.section);
+        if(indexed.sections.isEmpty())worlds.remove(world);
     }
     /** Enumerate occupied section keys, not block entities. */
     public synchronized Set<SkySectionGeometryCache.SectionKey> near(Object world,double x,double z,double radius) {
         if(world==null || !Double.isFinite(x) || !Double.isFinite(z) || !Double.isFinite(radius) || radius<0)
             return Set.of();
-        Map<SkySectionGeometryCache.SectionKey,ArrayList<Handle<T>>> sections=worlds.get(world);
-        if(sections==null)return Set.of();
+        World<T> indexed=worlds.get(world);
+        if(indexed==null)return Set.of();
         int minX=(int)Math.floor((x-radius)/16d),maxX=(int)Math.floor((x+radius)/16d);
         int minZ=(int)Math.floor((z-radius)/16d),maxZ=(int)Math.floor((z+radius)/16d);
         Set<SkySectionGeometryCache.SectionKey> result=new HashSet<>();
-        for(var key:sections.keySet())
-            if(key.x()>=minX&&key.x()<=maxX&&key.z()>=minZ&&key.z()<=maxZ)result.add(key);
+        for(var row:indexed.columns.subMap(minX,true,maxX,true).values())
+            for(var stack:row.subMap(minZ,true,maxZ,true).values())result.addAll(stack);
         return Set.copyOf(result);
     }
     /** Materialize live members only when a dirty mesh must be rebuilt. */
     public synchronized java.util.List<T> members(Object world,SkySectionGeometryCache.SectionKey key) {
-        Map<SkySectionGeometryCache.SectionKey,ArrayList<Handle<T>>> sections=worlds.get(world);
-        if(sections==null)return java.util.List.of();
-        ArrayList<Handle<T>> handles=sections.get(key);if(handles==null)return java.util.List.of();
+        World<T> indexed=worlds.get(world);
+        if(indexed==null)return java.util.List.of();
+        ArrayList<Handle<T>> handles=indexed.sections.get(key);if(handles==null)return java.util.List.of();
         ArrayList<T> result=new ArrayList<>();
         Iterator<Handle<T>> it=handles.iterator();while(it.hasNext()) {
             Handle<T> handle=it.next();T entity=handle.entity.get();
             if(entity==null||handle.world.get()!=world)it.remove();else result.add(entity);
         }
-        if(handles.isEmpty())sections.remove(key);
-        if(sections.isEmpty())worlds.remove(world);
+        if(handles.isEmpty())indexed.removeSection(key);
+        if(indexed.sections.isEmpty())worlds.remove(world);
         return java.util.List.copyOf(result);
     }
 }

@@ -3,6 +3,7 @@ package dev.yg.skyboxprobe;
 import com.google.gson.*;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.yg.skyboxblock.SkyboxBlockMod;
+import dev.yg.skyboxblock.client.SkyRenderPerf;
 import dev.yg.skyboxblock.client.SkyWorldRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -91,8 +92,8 @@ public final class R30Probe implements ClientModInitializer {
             if (!"Skybox render fixture".equals(mc.getSingleplayerServer().getWorldData().getLevelName()))
                 throw new IOException("Unexpected world name; owned probe halted");
             mc.options.pauseOnLostFocus=false;
-            if (mc.screen!=null) mc.setScreen(null);
-            mc.options.hideGui=true; mc.mouseHandler.releaseMouse();
+            if (mc.screen!=null && (current==null || !current.has("surfaceUi") && !current.has("guiScenario"))) mc.setScreen(null);
+            mc.options.hideGui=current==null || !current.has("guiScenario"); mc.mouseHandler.releaseMouse();
             mc.player.setYRot(yaw); mc.player.yRotO=yaw; mc.player.yHeadRot=yaw; mc.player.yHeadRotO=yaw;
             mc.player.setXRot(pitch); mc.player.xRotO=pitch;
             if (++ticks<100) return;
@@ -119,6 +120,7 @@ public final class R30Probe implements ClientModInitializer {
                     if(value!=1 && !bool(current,"allowFailedClientCommand",false)) throw new IllegalStateException("Client command failed: "+command);
                 }
             }
+            if (current.has("surfaceTest") && !R30SurfaceActions.apply(mc,current)) return;
             if (phaseStart==0) {
                 phaseStart=System.nanoTime();
                 measurementStart=phaseStart+(long)(num(current,"warmupSeconds",15)*1e9);
@@ -146,6 +148,7 @@ public final class R30Probe implements ClientModInitializer {
         clientCommandsDone=false; clientCommandResults=new JsonArray();
         temporalSourceFrames=0;lastTemporalGameTick=Long.MIN_VALUE;R30TemporalCapture.begin();
         yaw=(float)num(current,"yaw",0); pitch=(float)num(current,"pitch",0);
+        q3Window=current.has("sampleFrames")?new Q3Window(current):null;
         if (current.has("width")) GLFW.glfwSetWindowSize(mc.getWindow().getWindow(),current.get("width").getAsInt(),current.get("height").getAsInt());
         var server=mc.getSingleplayerServer();
         JsonObject selected=current.deepCopy();
@@ -191,15 +194,22 @@ public final class R30Probe implements ClientModInitializer {
             JsonArray settingResults=new JsonArray();
             if(selected.has("settingCommands")) for(JsonElement command:selected.getAsJsonArray("settingCommands")) {
                 JsonObject outcome=new JsonObject();outcome.addProperty("command",command.getAsString());
+                JsonArray messages=new JsonArray();outcome.add("messages",messages);
+                var sink=new net.minecraft.commands.CommandSource(){
+                    @Override public void sendSystemMessage(net.minecraft.network.chat.Component message){messages.add(message.getString());}
+                    @Override public boolean acceptsSuccess(){return true;}
+                    @Override public boolean acceptsFailure(){return true;}
+                    @Override public boolean shouldInformAdmins(){return false;}
+                };
                 int result;
                 try { result=server.getCommands().getDispatcher().execute(command.getAsString(),
-                        server.createCommandSourceStack().withPermission(4).withSuppressedOutput()); }
+                        server.createCommandSourceStack().withSource(sink).withPermission(4)); }
                 catch(com.mojang.brigadier.exceptions.CommandSyntaxException invalid) {
                     result=0;outcome.addProperty("syntaxError",invalid.getMessage());
                 }
                 outcome.addProperty("result",result);settingResults.add(outcome);
                 if(result!=1 && !bool(selected,"allowFailedSettingCommand",false))
-                    throw new IllegalStateException("Server setting command failed: "+command);
+                    throw new IllegalStateException("Server setting command failed: "+outcome);
             }
             JsonArray blockProbes=new JsonArray();
             if(selected.has("blockProbes")) for(JsonElement request:selected.getAsJsonArray("blockProbes")) {
@@ -234,6 +244,110 @@ public final class R30Probe implements ClientModInitializer {
         } catch(Exception error) { LOG.error("[r30-probe] post-release observation failed",error); }
     }
 
+    private static Q3Window q3Window;
+    private static Q3Fields q3Fields;
+
+    private static final class Q3Fields {
+        final java.lang.reflect.Field reused=field("geometryReused"), section=field("sectionGeometryMode"), enabled=field("renderSkybox");
+        Q3Fields() throws ReflectiveOperationException {}
+        private static java.lang.reflect.Field field(String name) throws ReflectiveOperationException {
+            var field=SkyWorldRenderer.Frame.class.getDeclaredField(name);
+            field.setAccessible(true);
+            return field;
+        }
+    }
+
+    private static final class Q3Window {
+        final int count;
+        final float startYaw, yawPerFrame;
+        final boolean perf=Boolean.getBoolean("skyboxblock.perf.capture");
+        final long[][] rows;
+        long previousTransaction, previousTime;
+        org.joml.Matrix4f previousView;
+        int sampled, warmupViews;
+        boolean armed;
+
+        Q3Window(JsonObject stage) throws Exception {
+            var loader=FabricLoader.getInstance();
+            if(Boolean.getBoolean("skyboxblock.perf.baseline") || Boolean.getBoolean("skyboxfixture.enabled")
+                    || loader.isModLoaded("iris") || loader.isModLoaded("distanthorizons") || loader.isModLoaded("immersive_portals")
+                    || !loader.isModLoaded("sodium") || bool(stage,"reload",false) || num(stage,"captureFrames",0)!=0)
+                throw new IOException("Q3 requires the Sodium-only profile without legacy, capture or reload paths");
+            double requested=num(stage,"sampleFrames",0);
+            double step=num(stage,"yawPerFrame",0);
+            if(requested!=Math.rint(requested) || requested<60 || requested>3000 || !Double.isFinite(step) || Math.abs(step)>10)
+                throw new IOException("Q3 requires 60..3000 root frames and a finite yaw step of at most 10 degrees");
+            count=(int)requested; yawPerFrame=(float)step; startYaw=yaw;
+            // The first root frame has no in-window interval; reserve once before sampling.
+            int intervalSlots=count-1;
+            if(intervals.length<intervalSlots) intervals=Arrays.copyOf(intervals,intervalSlots);
+            rows=new long[count][16];
+            if(q3Fields==null) q3Fields=new Q3Fields();
+        }
+
+        private void nextPose(Minecraft mc) {
+            yaw=startYaw+yawPerFrame*(sampled+1);
+            applyPose(mc);
+        }
+
+        void onFrame(Minecraft mc,SkyWorldRenderer.Frame frame,long now) throws Exception {
+            if(!armed) {
+                if(now<measurementStart) return;
+                if(yawPerFrame!=0 && warmupViews<360) {
+                    yaw=startYaw+Math.copySign(++warmupViews,yawPerFrame);
+                    applyPose(mc);
+                    return; // Warm meshes across a full turn before arming either sampler.
+                }
+                previousTransaction=frame.rootTransaction; previousTime=now; previousView=frame.view;
+                if(perf) SkyRenderPerf.arm(count);
+                armed=true;
+                nextPose(mc);
+                return; // First measured transaction is the NEXT root, also production timing row zero.
+            }
+            if(sampled<count) {
+                if(frame.rootTransaction!=previousTransaction+1) throw new IOException("Nonconsecutive Q3 root transactions");
+                long[] row=rows[sampled];
+                boolean reused=q3Fields.reused.getBoolean(frame), section=q3Fields.section.getBoolean(frame);
+                row[0]=frame.rootTransaction; row[1]=sampled==0?-1:now-previousTime;
+                row[2]=reused?1:0; row[3]=section?1:0; row[4]=q3Fields.enabled.getBoolean(frame)?1:0;
+                row[5]=frame.sectionCacheHits; row[6]=frame.sectionCacheRebuilds; row[7]=frame.floatCount;
+                // Root section mode suppresses BER and owns the append. On root reuse floatCount is cached, not new work.
+                row[8]=section && !reused?frame.floatCount:0;
+                row[9]=previousView.equals(frame.view)?0:1;
+                row[10]=Double.doubleToRawLongBits(frame.camera.x); row[11]=Double.doubleToRawLongBits(frame.camera.y);
+                row[12]=Double.doubleToRawLongBits(frame.camera.z);
+                row[13]=Float.floatToRawIntBits(yaw); row[14]=Float.floatToRawIntBits(frame.view.m00());
+                row[15]=Float.floatToRawIntBits(frame.view.m02());
+                if(sampled>0) intervals[frameCount++]=row[1];
+                minimumBlocks=Math.min(minimumBlocks,frame.blocks()); maximumBlocks=Math.max(maximumBlocks,frame.blocks());
+                measuredVertices+=frame.vertices();
+                previousTransaction=frame.rootTransaction; previousTime=now; previousView=frame.view;
+                sampled++;
+                if(sampled<count) { nextPose(mc); return; }
+            }
+            // The production collector drains timestamp queries for extra frames; those frames are never sampled.
+            if(perf && !SkyRenderPerf.done()) return;
+            if(perf) SkyRenderPerf.save(output.resolve(stem()+"-q3-render-perf.csv"));
+            try(BufferedWriter out=Files.newBufferedWriter(output.resolve(stem()+"-q3-frames.csv"),StandardCharsets.UTF_8,StandardOpenOption.CREATE_NEW)) {
+                out.write("frame,root_transaction,tail_interval_ns,root_reused,section_mode,render_enabled,section_hits,section_rebuilds,float_count,appended_floats,view_changed,camera_x,camera_y,camera_z,requested_yaw,view_m00,view_m02\n");
+                for(int i=0;i<count;i++) {
+                    long[] row=rows[i];
+                    out.write(Integer.toString(i));
+                    for(int c=0;c<=9;c++) { out.write(','); out.write(Long.toString(row[c])); }
+                    for(int c=10;c<=12;c++) { out.write(','); out.write(Double.toString(Double.longBitsToDouble(row[c]))); }
+                    for(int c=13;c<=15;c++) { out.write(','); out.write(Float.toString(Float.intBitsToFloat((int)row[c]))); }
+                    out.newLine();
+                }
+            }
+            finishPhase(mc,frame); stageDone=true; lastFrame=0;
+        }
+    }
+
+    private static void applyPose(Minecraft mc) {
+        mc.player.setYRot(yaw); mc.player.yRotO=yaw; mc.player.yHeadRot=yaw; mc.player.yHeadRotO=yaw;
+        mc.player.setXRot(pitch); mc.player.xRotO=pitch;
+    }
+
     public static void afterFrame() {
         if(!active || finished || phaseStart==0 || stageDone || current==null) return;
         Minecraft mc=Minecraft.getInstance();
@@ -242,6 +356,11 @@ public final class R30Probe implements ClientModInitializer {
             if(frame==null || !frame.root || frame.shadow || frame.level!=mc.level || frame.rootTransaction==lastTransaction) return;
             lastTransaction=frame.rootTransaction;
             long now=System.nanoTime();
+            if(current.has("guiScenario")) {
+                if(now>=measurementEnd){finishGuiPhase(mc,frame);stageDone=true;lastFrame=0;}
+                return;
+            }
+            if(q3Window!=null) { q3Window.onFrame(mc,frame,now); return; }
             if(now>=measurementStart && now<measurementEnd && lastFrame>=measurementStart) {
                 if(frameCount>=2_000_000) throw new IOException("Raw interval sample bound reached");
                 if(frameCount==intervals.length) intervals=Arrays.copyOf(intervals,Math.min(2_000_000,intervals.length*2));
@@ -276,16 +395,33 @@ public final class R30Probe implements ClientModInitializer {
         } catch(Exception|LinkageError error) { fail(mc,error); }
     }
 
+    private static void finishGuiPhase(Minecraft mc,SkyWorldRenderer.Frame frame) throws Exception {
+        JsonObject result=new JsonObject();result.addProperty("name",name());result.addProperty("index",phase);
+        result.add("request",current.deepCopy());result.add("serverGeometry",serverEvidence);
+        result.add("surfaceState",R30SurfaceActions.state(mc));
+        result.addProperty("performanceMeasured",false);result.addProperty("purpose","GUI functionality and screenshots only; no frame intervals or FPS recorded");
+        try(NativeImage image=Screenshot.takeScreenshot(mc.getMainRenderTarget())){result.addProperty("width",image.getWidth());result.addProperty("height",image.getHeight());image.writeToFile(output.resolve(stem()+".png"));}
+        write(stem()+".json",result);completed.add(result);
+        LOG.info("[r40-gui] CAPTURED {} without performance sampling",name());
+    }
+
     private static void finishPhase(Minecraft mc,SkyWorldRenderer.Frame frame) throws Exception {
         JsonObject result=new JsonObject(); result.addProperty("name",name()); result.addProperty("index",phase);
         result.add("request",current.deepCopy()); result.add("serverGeometry",serverEvidence);
         result.addProperty("measurementFrames",frameCount); result.addProperty("frameIntervalMeaning","CPU wall time between complete root-frame GameRenderer.render TAIL callbacks; not a GPU timer");
         result.addProperty("minimumCollectedBlocks",minimumBlocks==Integer.MAX_VALUE ? 0 : minimumBlocks);
-        result.addProperty("maximumCollectedBlocks",maximumBlocks); result.addProperty("meanCollectedVertices",frameCount==0 ? 0 : measuredVertices/(double)frameCount);
+        int vertexSamples=q3Window==null?frameCount:q3Window.sampled;
+        result.addProperty("maximumCollectedBlocks",maximumBlocks); result.addProperty("meanCollectedVertices",vertexSamples==0 ? 0 : measuredVertices/(double)vertexSamples);
+        if(q3Window!=null) {
+            result.addProperty("q3SampleFrames",q3Window.sampled);
+            result.addProperty("q3FrameRows",stem()+"-q3-frames.csv");
+            if(q3Window.perf) result.addProperty("q3RenderPerfRows",stem()+"-q3-render-perf.csv");
+        }
         result.add("frameTimeMilliseconds",distribution()); result.add("resources",ResourceFootprint.snapshot()); result.add("memory",memory());
         result.add("gpuLifetime",R30GpuLifetime.snapshot(true)); result.add("clientCommandResults",clientCommandResults.deepCopy());
         result.add("cloudState",cloudState()); result.add("temporalCapture",R30TemporalCapture.finish());
         result.add("environmentState",environmentState(frame));
+        if(current.has("surfaceTest"))result.add("surfaceState",R30SurfaceActions.state(mc));
         result.addProperty("windowVisible",GLFW.glfwGetWindowAttrib(mc.getWindow().getWindow(),GLFW.GLFW_VISIBLE)!=0);
         result.addProperty("windowFocused",GLFW.glfwGetWindowAttrib(mc.getWindow().getWindow(),GLFW.GLFW_FOCUSED)!=0);
         result.addProperty("mouseGrabbed",mc.mouseHandler.isMouseGrabbed());

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "skybox_r30_probe",
-  "version": "0.1.0-r34.2",
+  "version": "0.1.0-r41",
   "name": "Sky Box R30 Owned Validation Probe",
   "description": "Explicit isolated-fixture dynamic DH and performance measurements; not a production dependency.",
   "environment": "client",

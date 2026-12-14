@@ -1,5 +1,19 @@
 # skyboxblock — Minecraft 26.2
 
+项目作者：**Bing6512**；代码与原创资源采用 **MIT**，第三方素材与法定归属见 [NOTICE](<NOTICE>) 和 [THIRD_PARTY_NOTICES.md](<THIRD_PARTY_NOTICES.md>)。
+
+**AI署名**：**GPT-6.1-terra**、**GPT-6.1-sol**、**GPT-6.2-sol**、**GPT-6.2-astra**、**GPT-6.3-astra**。两版共用的贡献者名单见 [AUTHORS.md](<../AUTHORS.md>)；署名不构成独立版权主张。
+
+## 天空面编辑器 test.22（2026-12-14）
+
+`1.0.8-test.22-editor` 与 1.21.1 同步。新建与修改中的草稿离开时会提示确认。底栏提供创建或保存、放弃草稿和当前表面的删除确认。朝向使用六向下拉菜单，右上角箭头可撤销或重做本地草稿修改。
+
+在「模组菜单 → Sky Box Block → 配置」或编辑器主页的「辅助网格设置」选择显示时机。默认仅编辑时显示，选择「瞄准时」即可在手持编辑器对准表面时显示网格。详见[操作说明和双版验收](<../docs/EDITOR-TEST22-2026-12-14.md>)。
+
+## Q3 性能优化第一阶段（2026-12-12）
+
+第一批低风险 CPU 热路径优化已完成。两轮严格同轨对照中，`SUPPLEMENT` CPU 中位数下降约 8–9%，整帧无稳定提升，尾部耗时也未普遍改善。见 [Q3 阶段报告](<../docs/Q3-PERFORMANCE-2026-12-12.md>)。
+
 ## 大型建筑性能修复（2026-11-29）
 
 针对 120×68×120 建筑的逐方块 BER 热路径，新增邻接 epoch 面掩码、primitive `seen`、材质批次缓冲复用，以及静止根视图网格缓存。test.14 在 60,216 块壳体 Kloppenheim 回归中，test.9 P50 为 62.15 ms，test.14 为 22.00 ms；cache hit 后索引扫描为 0。针对历史“帧率提升、状态更新不及时”问题，test.14 加入客户端 LevelChunk 写入 epoch Mixin、chunk load/unload 失效及 Minecraft 游戏视距缓存键；天空墙切除/恢复和普通遮挡物加入/移除均有隔离实测，变化立即可见，恢复后像素完全相同。性能边界及复现方式见[根因与验证报告](<../docs/SKYBOX-PERFORMANCE-ROOT-CAUSE-2026-11-29.md>)。

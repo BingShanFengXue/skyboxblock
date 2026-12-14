@@ -155,24 +155,30 @@ public final class SkyWindowCoreRegression {
         }
     }
     private static void positionOnlyDrawHooks() throws Exception {
-        final boolean[] opaque=falseArray(),itrp=falseArray(),xyz=falseArray();
+        final boolean[] opaque=falseArray(),itrp=falseArray(),xyz=falseArray(),surfaceBatch=falseArray();
+        final int[] delegatedDraws={0};
         readClass("dev/yg/skyboxblock/client/SkyWindowRenderer",new ClassVisitor(Opcodes.ASM9){
             @Override public MethodVisitor visitMethod(int access,String name,String desc,String sig,String[] ex){
-                if(!name.equals("draw")&&!name.equals("beforeIrisComposite")&&!name.equals("drawWindowPositions"))return null;
+                if(!name.equals("draw")&&!name.equals("beforeIrisComposite")&&!name.equals("drawMaterialPositions")&&!name.equals("drawWindowPositions"))return null;
                 return new MethodVisitor(Opcodes.ASM9){
+                    @Override public void visitFieldInsn(int op,String owner,String field,String d){
+                        if(name.equals("drawMaterialPositions")&&owner.equals("dev/yg/skyboxblock/client/SkyWindowRenderer$PositionBatch")&&field.equals("surface"))surfaceBatch[0]=true;
+                    }
                     @Override public void visitMethodInsn(int op,String owner,String method,String d,boolean iface){
-                        if(owner.equals("dev/yg/skyboxblock/client/SkyWindowRenderer")&&method.equals("drawWindowPositions")) {
+                        if(owner.equals("dev/yg/skyboxblock/client/SkyWindowRenderer")&&method.equals("drawMaterialPositions")) {
                             if(name.equals("draw"))opaque[0]=true;
                             if(name.equals("beforeIrisComposite"))itrp[0]=true;
                         }
+                        if(name.equals("drawMaterialPositions")&&owner.equals("dev/yg/skyboxblock/client/SkyWindowRenderer")&&method.equals("drawWindowPositions"))delegatedDraws[0]++;
                         if(name.equals("drawWindowPositions")&&owner.equals("dev/yg/skyboxblock/client/SkyGlProgram")
                                 &&method.equals("drawPositions")&&d.equals("(Ldev/yg/skyboxblock/client/SkyWindowRenderer$PositionBatch;)Z"))xyz[0]=true;
                     }
                 };
             }
         });
-        check(opaque[0]&&xyz[0],"opaque/coverage/final sky-window batch uses XYZ-only draw entry");
-        check(itrp[0]&&xyz[0],"ITRP background batch uses XYZ-only draw entry");
+        check(surfaceBatch[0]&&delegatedDraws[0]==2,"legacy and independently culled surface sub-batches both delegate to the unchanged XYZ draw entry");
+        check(opaque[0]&&xyz[0]&&delegatedDraws[0]==2,"opaque/coverage/final sky-window batches reach the XYZ-only draw entry through the shared material adapter");
+        check(itrp[0]&&xyz[0]&&delegatedDraws[0]==2,"ITRP background batches reach the same XYZ-only draw entry");
 
         final boolean[] positionUpload=falseArray(),positionPointer=falseArray(),positionDraw=falseArray();
         final boolean[] interleavedNineFloatPath=falseArray();

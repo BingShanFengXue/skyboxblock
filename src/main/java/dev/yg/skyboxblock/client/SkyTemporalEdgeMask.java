@@ -15,7 +15,8 @@ public final class SkyTemporalEdgeMask {
     private static Object level;
     private static double cameraX,cameraY,cameraZ;
     private static final Matrix4f previousView=new Matrix4f(),previousProjection=new Matrix4f();
-    private static long signature,firstJitter;
+    private static long firstJitter;
+    private static SkyGeometryMath.HistoryKey geometry;
     private static int blocks,vertices,observedJitters,jitterPeriod;
     private static boolean poseValid;
     private SkyTemporalEdgeMask() {}
@@ -42,8 +43,9 @@ public final class SkyTemporalEdgeMask {
             else if(jitterPeriod==0 && jitter==firstJitter && observedJitters<=96)jitterPeriod=observedJitters;
             observedJitters=Math.min(97,observedJitters+1);
             int history=jitterPeriod>0 ? Math.min(96,jitterPeriod+1) : 32;
+            var currentGeometry=frame.geometryHistoryKey();
             boolean changed=!poseValid || level!=frame.level || cameraX!=frame.camera.x || cameraY!=frame.camera.y || cameraZ!=frame.camera.z
-                    || signature!=frame.geometrySignature || blocks!=frame.blocks() || vertices!=frame.vertices()
+                    || !currentGeometry.equals(geometry) || blocks!=frame.blocks() || vertices!=frame.vertices()
                     || !previousView.equals(frame.view) || previousProjection.m00()!=frame.projection.m00() || previousProjection.m11()!=frame.projection.m11()
                     || previousProjection.m22()!=frame.projection.m22() || previousProjection.m32()!=frame.projection.m32();
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,framebuffer);
@@ -72,7 +74,7 @@ public final class SkyTemporalEdgeMask {
                     (float)(frame.viewport[1]-frame.targetViewport[1])/depthHeight+frame.rasterJitter.y*.5F);
             SkyWorldRenderer.drawDiagnosticFaces(frame,shader);read=write;
             poseValid=true;level=frame.level;cameraX=frame.camera.x;cameraY=frame.camera.y;cameraZ=frame.camera.z;
-            signature=frame.geometrySignature;blocks=frame.blocks();vertices=frame.vertices();previousView.set(frame.view);previousProjection.set(frame.projection);
+            geometry=currentGeometry;blocks=frame.blocks();vertices=frame.vertices();previousView.set(frame.view);previousProjection.set(frame.projection);
             frame.edgeHistoryUsed=true;frame.edgeHistoryFrames=history;
             return textures[read];
         } finally {
@@ -87,6 +89,6 @@ public final class SkyTemporalEdgeMask {
     public static void release() {
         for(int i=0;i<2;i++) { if(textures[i]!=0)GL11.glDeleteTextures(textures[i]);textures[i]=0; }
         if(framebuffer!=0)GL30.glDeleteFramebuffers(framebuffer);
-        framebuffer=width=height=read=0;level=null;poseValid=false;observedJitters=jitterPeriod=0;
+        framebuffer=width=height=read=0;level=null;geometry=null;poseValid=false;observedJitters=jitterPeriod=0;
     }
 }
