@@ -28,9 +28,14 @@ EXPECTED = (
     "GPT-6.2-sol",
     "GPT-6.2-astra",
     "GPT-6.3-astra",
+    "DeepSeek-V4.1-Flash-1017",
+    "DeepSeek-V4.1-Flash-1214",
 )
 EXPECTED_KEYS = {name.casefold() for name in EXPECTED}
-MODEL = re.compile(r"(?<![\w-])GPT-\d+(?:\.\d+)+(?:-[A-Za-z0-9]+)*", re.IGNORECASE)
+MODEL = re.compile(
+    r"(?<![\w-])(?:GPT-\d+(?:\.\d+)+(?:-[A-Za-z0-9]+)*|DeepSeek-V\d+(?:\.\d+)+(?:-[A-Za-z0-9]+)*)",
+    re.IGNORECASE,
+)
 CREDIT_LINE = re.compile(r"^\s*(?:-\s*)?(?:\*\*)?AI\s*(?:署名|协作)(?:\*\*)?\s*[：:]\s*(.*)$")
 HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
 SOURCE_METADATA = {

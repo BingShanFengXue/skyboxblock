@@ -15,6 +15,8 @@ The following model names apply to both the Minecraft 1.21.1 and 26.2 versions. 
 - **GPT-6.2-sol**
 - **GPT-6.2-astra**
 - **GPT-6.3-astra**
+- **DeepSeek-V4.1-Flash-1017**
+- **DeepSeek-V4.1-Flash-1214**
 
 ## Upstream recognition
 

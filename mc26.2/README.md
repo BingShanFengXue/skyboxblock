@@ -2,7 +2,7 @@
 
 项目作者：**Bing6512**；代码与原创资源采用 **MIT**，第三方素材与法定归属见 [NOTICE](<NOTICE>) 和 [THIRD_PARTY_NOTICES.md](<THIRD_PARTY_NOTICES.md>)。
 
-**AI署名**：**GPT-6.1-terra**、**GPT-6.1-sol**、**GPT-6.2-sol**、**GPT-6.2-astra**、**GPT-6.3-astra**。两版共用的贡献者名单见 [AUTHORS.md](<../AUTHORS.md>)；署名不构成独立版权主张。
+**AI署名**：**GPT-6.1-terra**、**GPT-6.1-sol**、**GPT-6.2-sol**、**GPT-6.2-astra**、**GPT-6.3-astra**、**DeepSeek-V4.1-Flash-1017**、**DeepSeek-V4.1-Flash-1214**。两版共用的贡献者名单见 [AUTHORS.md](<../AUTHORS.md>)；署名不构成独立版权主张。
 
 ## 天空面编辑器 test.22（2026-12-14）
 

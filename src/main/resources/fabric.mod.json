@@ -12,7 +12,9 @@
     "GPT-6.1-sol",
     "GPT-6.2-sol",
     "GPT-6.2-astra",
-    "GPT-6.3-astra"
+    "GPT-6.3-astra",
+    "DeepSeek-V4.1-Flash-1017",
+    "DeepSeek-V4.1-Flash-1214"
   ],
   "contact": {},
   "license": "MIT",
