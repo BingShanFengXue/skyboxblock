@@ -287,11 +287,12 @@ python tools/verify-skybox-package.py
 - [Literal Sky Block](https://github.com/latvian-dev/literal-sky-block)：早期不可见方块／BE／BER结构与投影设计参考；保守保留历史派生脉络的 **2022 Kristiāns Micītis / MIT** 归属及[完整许可副本](<LICENSES/Literal-Sky-Block-MIT.txt>)。当前渲染管线已重写，不宣称是原文件的完整移植。
 - [Shadered](https://github.com/Noodlegamer76/Shadered)：明确标记为**创作灵感／视觉目标对照**；当前未查到引入其源码或PNG。旧参考的许可声明存在分支／模板差异，本项目不把 Shadered 整体标成 MIT 或 LGPL。见[历史检查](<docs/ORIGINAL-REQUIREMENTS-AUDIT-2026-10-18.md>)与[本轮来源报告](<docs/evidence/source-provenance-20261019-r1.json>)。
 - **R31 六套全景素材（用户提供，不随代码改标 MIT）**：
-  - **CC0 1.0**：Poly Haven `kloppenheim_06_puresky`、`syferfontein_6d_clear_puresky`、`qwantani_dusk_2_puresky`（Greg Zaal / Jarod Guest）；Screaming Brain Studios `planet-surface-skyboxes`；VertexZero `retro-skyboxes-pack`（OpenGameArt）。
+  - **CC0 1.0**：Poly Haven `kloppenheim_06_puresky`、`syferfontein_6d_clear_puresky`、`qwantani_dusk_2_puresky`（Greg Zaal / Jarod Guest）；Screaming Brain Studios `planet-surface-skyboxes`；Vladislav Zharkov（OpenGameArt：`vladislavzh`）`retro-skyboxes-pack`。
   - **CC BY 4.0（必须署名）**：银河（galaxy）来自 **Solar System Scope**。
-    > Night sky textures by Solar System Scope (solarsystemscope.com), licensed under CC BY 4.0 — <https://creativecommons.org/licenses/by/4.0/>
-    > 改动说明：原图经用户提亮（gamma 0.55）后由本项目以 Lanczos 缩至 4096×2048 RGB PNG；对应的方块缩略图与物品图标由该图派生，同受 CC BY 4.0 约束。
-  - 逐件协议、作者与来源页见[素材清单](<docs/third-party-evidence/asset-manifest.csv>)，逐来源署名模板见[来源与协议](<docs/third-party-evidence/sources-and-licenses.md>)，完整分类见[来源与第三方声明第 7 节](<THIRD_PARTY_NOTICES.md>)。
+    > “Stars + Milky Way” texture (`8k_stars_milky_way.jpg`) by Solar System Scope (solarsystemscope.com), licensed under CC BY 4.0 — <https://creativecommons.org/licenses/by/4.0/>
+    >
+    > 来源：<https://www.solarsystemscope.com/textures/>。改动说明：官方原图经素材库工具以 gamma 0.55 提亮后，本项目以 Lanczos 缩至 4096×2048，并作周期经度接缝与极点平滑，生成 RGB PNG；对应的 32×32 方块贴图与物品图标由该图派生，同受 CC BY 4.0 约束。
+  - 逐资产协议、作者与来源页见[素材清单](<docs/third-party-evidence/asset-manifest.csv>)，逐来源署名模板见[来源与协议](<docs/third-party-evidence/sources-and-licenses.md>)，完整分类见[来源与第三方声明第 7 节](<THIRD_PARTY_NOTICES.md>)，逐件复核见[素材出处与许可复核](<docs/SKYBOX-ASSET-LICENSE-AUDIT-2026-12-26.md>)。
 - 当前[方块贴图](<src/main/resources/assets/skyboxblock/textures/block/sky_block.png>)与[图标](<src/main/resources/assets/skyboxblock/icon.png>)均逐像素吻合[自有生成器](<tools/gen-skybox-textures.py>)；标记为本项目原创生成资源（AI辅助）。日月／云采用运行时游戏资源，不重新分发 Minecraft 原始日月云贴图。
 - **AI署名**：**GPT-6.1-terra**、**GPT-6.1-sol**、**GPT-6.2-sol**、**GPT-6.2-astra**、**GPT-6.3-astra**、**DeepSeek-V4.1-Flash-1017**、**DeepSeek-V4.1-Flash-1214**。贡献者名单见 [AUTHORS.md](<AUTHORS.md>)；署名不构成独立版权主张。
 

@@ -164,12 +164,12 @@ debug=false
 
 **第三方素材**
 
-- **CC0 1.0** — Poly Haven 的 `kloppenheim_06_puresky`、`syferfontein_6d_clear_puresky`、`qwantani_dusk_2_puresky`（Greg Zaal / Jarod Guest）；Screaming Brain Studios 的 `planet-surface-skyboxes`；VertexZero 的 `retro-skyboxes-pack`（OpenGameArt）
+- **CC0 1.0** — Poly Haven 的 `kloppenheim_06_puresky`、`syferfontein_6d_clear_puresky`、`qwantani_dusk_2_puresky`（Greg Zaal / Jarod Guest）；Screaming Brain Studios 的 `planet-surface-skyboxes`；Vladislav Zharkov（OpenGameArt：`vladislavzh`）的 `retro-skyboxes-pack`
 - **CC BY 4.0（必须署名）** — 银河素材来自 Solar System Scope
 
-  > Night sky textures by Solar System Scope (solarsystemscope.com), licensed under CC BY 4.0 — <https://creativecommons.org/licenses/by/4.0/>
+  > “Stars + Milky Way” texture (`8k_stars_milky_way.jpg`) by Solar System Scope (solarsystemscope.com), licensed under CC BY 4.0 — <https://creativecommons.org/licenses/by/4.0/>
   >
-  > 改动说明：原图经提亮（gamma 0.55）后以 Lanczos 缩至 4096×2048 RGB PNG；对应的方块贴图与物品图标由该图派生，同受 CC BY 4.0 约束。
+  > 来源：<https://www.solarsystemscope.com/textures/>。改动说明：官方原图经素材库工具以 gamma 0.55 提亮后，以 Lanczos 缩至 4096×2048，并作周期经度接缝与极点平滑，生成 RGB PNG；对应的 32×32 方块贴图与物品图标由该图派生，同受 CC BY 4.0 约束。
 
 早期结构设计参考 [Literal Sky Block](https://github.com/latvian-dev/literal-sky-block)（2022 Kristiāns Micītis / MIT），当前渲染管线已重写，不宣称是其完整移植。
 

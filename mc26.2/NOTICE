@@ -11,7 +11,7 @@
 
 - **用户提供的六套全景素材** — 不随本项目代码改标 MIT，逐件协议（CC0 1.0 / CC BY 4.0）与署名文本见
   [THIRD_PARTY_NOTICES.md](<THIRD_PARTY_NOTICES.md>) 第 7 节；授权证据与素材清单见
-  [docs/third-party-evidence/](<docs/third-party-evidence/README.md>)。
+  [../docs/third-party-evidence/](<../docs/third-party-evidence/README.md>)。
 
 - **Minecraft 原版资源**（日／月／云纹理与云网格）来自运行时游戏资源，本项目 jar 不打包分发这些原始资源。
 

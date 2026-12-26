@@ -1,11 +1,12 @@
-# 来源与协议（逐条可粘贴署名）
+# 来源与协议（素材库记录与 skyboxblock 项目侧校订）
 
-本文件是所有素材的**授权证据与署名模板**。每个来源的协议都在抓取时逐页核对过；
-`素材清单.csv` 里每个文件都单独记录了「协议 / 作者 / 来源页面 / 下载直链」。
+本文件源自工作区素材库的 `来源与协议.md`，保留全素材库的来源记录，并加入 **2026-12-26 skyboxblock 项目侧复核**：
+本模组实际只采用 `04-定稿` 的六套素材（见 §8）；其余条目是素材库记录，未作为本模组已采用素材的来源声明。
+`asset-manifest.csv` 按资产／素材集登记代表文件，不表示一个立方体套的六个面各占一行。
 
-> 结论先说：**本包内全部素材都可商用**。
-> - CC0 1.0 部分（Poly Haven、Screaming Brain Studios、VertexZero 复古包、OpenGameArt 太空/云层/阴天）：无署名义务，商用、改作、再发布都允许。
-> - CC BY 4.0 部分（Solar System Scope、ESO）：**必须署名**，文本直接用下面「署名模板」里的即可。
+> 就本模组实际采用的六套而言：五套为 **CC0 1.0**，可商用、可改作、无强制署名；银河一套为 **CC BY 4.0**，可商用、可改作，但**必须署名并说明改动**。
+> - CC0 1.0 部分（Poly Haven、Screaming Brain Studios、Vladislav Zharkov 复古包）：无署名义务。
+> - CC BY 4.0 部分（Solar System Scope）：**必须署名**，本项目使用 §2 与 §8 中经补充的署名文本。
 
 ---
 
@@ -45,10 +46,12 @@
   - `宇宙_02_深空星野_SolarSystemScope_8192x4096.jpg`（`8k_stars.jpg`）
   - 以及同名的两张 `_提亮版.jpg`（gamma 0.55 派生，同属 CC BY 4.0）
 - 署名模板（**必须**）：
-  `Night sky textures by Solar System Scope (solarsystemscope.com), licensed under CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/`
+  `“Stars + Milky Way” texture (8k_stars_milky_way.jpg) by Solar System Scope (solarsystemscope.com), licensed under CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/`
+
+  项目采用时的来源链接：<https://www.solarsystemscope.com/textures/>。需一并说明下游对素材的改动（本项目见 §8）。
 
 > 注意：这两张是给 HDR 管线做的，8bit 下极暗（全图均值 0.24 / 1.44 每 255）。
-> 本包额外提供了 `_提亮版`（gamma 0.55，均值提到可用范围），按需取用；改动已标注，仍受同一协议约束。
+> 素材库工具 `重建素材包.py` 额外生成了 `_提亮版`（gamma 0.55，均值提到可用范围）；改动已标注，仍受同一协议约束。skyboxblock 项目实际使用的是银河 `8k_stars_milky_way.jpg` 的提亮派生，见 §8。
 
 ---
 
@@ -79,15 +82,15 @@
 
 ---
 
-## 5. VertexZero / vladislavzh — CC0 1.0（复古立方体）
+## 5. Vladislav Zharkov（OpenGameArt：vladislavzh）— CC0 1.0（复古立方体）
 
 - 作品页：<https://opengameart.org/content/retro-skyboxes-pack>
-- 作者站点：<https://vladislavzh.net>（包内 `README.txt` 原文已存为 `VertexZero-RetroSkyboxes-README.txt`）
+- 上游署名：OpenGameArt 作品页作者为 **vladislavzh**，其账号资料姓名为 **Vladislav Zharkov**，项目站点为 <https://vladislavzh.net>；包内 `README.txt` 只列站点，未出现 “VertexZero”。素材库文件 `VertexZero-RetroSkyboxes-README.txt` 沿用旧本地文件名，不是上游作者署名；项目文档统一改用 **Vladislav Zharkov（vladislavzh）**。
 - 协议：**CC0 1.0**。包内原文：
   > "License CC0: https://creativecommons.org/publicdomain/zero/1.0/
   > You are free to use these skyboxes in personal and commercial projects."
 - 收录：`03-老式游戏天空盒/A-复古立方体` 共 **20 套**（原包 19 套 + 附赠 Techno），每套 6 面 512×512 PNG。
-- 署名模板（**非强制**）：`Retro skyboxes by VertexZero (vladislavzh.net), CC0 1.0.`
+- 署名模板（**非强制**）：`Retro skyboxes by Vladislav Zharkov (vladislavzh / vladislavzh.net), CC0 1.0.`
 
 ---
 
@@ -113,3 +116,26 @@
 | NASA SVS 4851 «Deep Star Maps 2020» | 高分辨率只提供 EXR/TIF（`starmap_2020_4k.exr` 34 MB、8k 124 MB），本机 Pillow 不能解码 EXR；它自带的 `_print.jpg` 只有 1024×512，做天空盒太糊。属于公有领域，需要的话可以另行转换（`oiiotool` / `imageio` 读 EXR 后转 PNG） |
 | OpenGameArt `night-skyboxes`（Humus） | 标注 CC BY 3.0 且要求署名 Humus，画质与 CC0 方案重复，未收录 |
 | OpenGameArt `skiingpenguins' skybox pack` | CC BY-SA 3.0（传染性协议），为避免给商用带来额外约束，未收录 |
+
+---
+
+## 8. skyboxblock 实际采用范围与 2026-12-26 项目侧复核
+
+本模组只把 `skyboxblock素材/04-定稿` 的下列六套转换为内置贴图与方块图标。原始 HDR/JPG/PNG 不随模组 JAR 分发；五套 CC0 不要求署名，但本项目仍在上游记录中致谢。
+
+| 内置贴图（均为 RGB PNG） | 实际采用的定稿输入 | 上游作品与作者 | 协议 | 本项目改动 |
+|---|---|---|---|---|
+| `kloppenheim.png`（4096×2048） | `kloppenheim_06_puresky_4k.hdr` | Poly Haven `kloppenheim_06_puresky`；Greg Zaal（原片）、Jarod Guest（天空修图） | CC0 1.0 | Radiance RGBE → 全局 Reinhard/sRGB，周期经度／极点平滑，32×32 方块贴图与图标 |
+| `syferfontein.png`（4096×2048） | `syferfontein_6d_clear_puresky_4k.hdr` | Poly Haven `syferfontein_6d_clear_puresky`；Greg Zaal（原片）、Jarod Guest（天空修图） | CC0 1.0 | 同上 |
+| `dusk.png`（4096×2048） | `天空_04_黄昏_qwantani_dusk_2_4096x2048.jpg` | Poly Haven `qwantani_dusk_2_puresky`；Greg Zaal（摄影）、Jarod Guest（处理） | CC0 1.0 | 官方 tonemapped JPG 缩至 4096×2048 后做周期经度／极点平滑，32×32 派生 |
+| `galaxy.png`（4096×2048） | `宇宙_01_银河全景_SolarSystemScope_8192x4096_提亮版.jpg` | Solar System Scope“Stars + Milky Way”（`8k_stars_milky_way.jpg`） | **CC BY 4.0** | 素材库工具 gamma 0.55 提亮；Lanczos 缩至 4096×2048；周期经度／极点平滑；32×32 派生。署名与改动说明见仓库 `README.md` §8 和 `THIRD_PARTY_NOTICES.md` §7.1 |
+| `lush.png`（2048×1024） | `行星_Lush_02.png` | Screaming Brain Studios `planet-surface-skyboxes`（`Panorama_Lush_02-2048x1024.png`） | CC0 1.0 | 解码像素与上游全景一致；周期经度／极点平滑，32×32 派生 |
+| `apocalypse.png`（2048×1024） | `16_末日陆地_ApocalypseLand/末日陆地_{front,back,left,right,up,down}.png` | Vladislav Zharkov `retro-skyboxes-pack` 的 `Apocalypse Land/vz_apocalypse_land_*.png` | CC0 1.0 | 六面解码像素与上游一致；核对 12 条接边、约 3 像素窄带融合为等距圆柱，再做周期经度／极点平滑，32×32 派生 |
+
+2026-12-26 更正了三处会影响“准确标注”的旧口径：
+
+1. `kloppenheim.png` 与 `syferfontein.png` 的当前实际输入是 **4K HDR**，输出为 **4096×2048**；旧说明和旧证据 JSON 中的 1K/1024×512 是早期产物记录。`tools/prepare-r31-materials.py` 与当前源码、内置 PNG 和已构建 JAR 中的 PNG 哈希一致，均指向 4K。
+2. 复古包作者不再写作无上游依据的 “VertexZero”，改为 OpenGameArt 页面可核验的 **Vladislav Zharkov（vladislavzh）**。
+3. 银河署名补入作品名、官方素材页与完整改动链；仅 `galaxy.png` 及其 32×32 衍生贴图/图标需要 CC BY 4.0 署名。`Dimitrios Savva` 只参与素材库其他 Poly Haven 天空，不属于本模组实际使用的三套 Poly Haven 素材，已从本模组致谢名单移除。
+
+逐件上游哈希、源文件像素比对、当前贴图复现与遗留构建产物说明见 [skyboxblock 天空盒素材出处与许可复核](<../SKYBOX-ASSET-LICENSE-AUDIT-2026-12-26.md>)。

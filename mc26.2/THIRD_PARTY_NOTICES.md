@@ -1,10 +1,10 @@
 # 来源、创作灵感与第三方许可
 
-核查日期：2026-10-19；**2026-10-24 增补第 7 节素材的逐件协议与 CC BY 4.0 署名**。适用对象：当前 `skybox-mod` 源码及后续重新构建的分发包。旧冻结 jar 不因本文增加而自动获得新的包内署名。
+核查日期：2026-10-19；2026-10-24 增补第 7 节素材的逐件协议与 CC BY 4.0 署名；**2026-12-26 重新核验上游并更正第 7 节的实际输入分辨率、上游作者名与 CC BY 改动说明**。适用对象：当前 `skybox-mod` 源码及后续重新构建的分发包。旧冻结 jar 不因本文增加而自动获得新的包内署名。
 
 ## 1. 项目自身
 
-本项目自身代码与原创资源按 [MIT](<LICENSE>) 分发，项目版权声明为 **Copyright (c) 2026 Bing6512**。AI 辅助贡献署名见 [AUTHORS](<AUTHORS.md>)，不额外声称 OpenAI 或相关模型持有项目版权。
+本项目自身代码与原创资源按 [MIT](<LICENSE>) 分发，项目版权声明为 **Copyright (c) 2026 Bing6512**。AI 辅助贡献署名见 [AUTHORS](<../AUTHORS.md>)，不额外声称 OpenAI 或相关模型持有项目版权。
 
 ## 2. Literal Sky Block：早期结构参考／派生脉络，保留 MIT 归属
 
@@ -32,7 +32,7 @@
 
 ## 4. 当前两张 PNG：本项目生成，非原模组贴图
 
-[贴图生成器](<tools/gen-skybox-textures.py>) 的 `sky_texture()` 可在内存中逐像素复现 [方块贴图](<src/main/resources/assets/skyboxblock/textures/block/sky_block.png>)；其最近邻 128×128 结果逐像素复现 [模组图标](<src/main/resources/assets/skyboxblock/icon.png>)。两者均未与上述两份参考树的 PNG 发生同像素匹配。
+[贴图生成器](<../tools/gen-skybox-textures.py>) 的 `sky_texture()` 可在内存中逐像素复现 [方块贴图](<src/main/resources/assets/skyboxblock/textures/block/sky_block.png>)；其最近邻 128×128 结果逐像素复现 [模组图标](<src/main/resources/assets/skyboxblock/icon.png>)。两者均未与上述两份参考树的 PNG 发生同像素匹配。
 
 这部分标注为**本项目原创生成资源（AI 辅助）**，不是“原模组素材移植”。生成器中的旧虚空函数属于工具历史；当前包没有虚空方块注册／贴图。
 
@@ -45,11 +45,11 @@
 
 ## 6. 核查证据与限度
 
-[来源自动核对报告](<docs/evidence/source-provenance-20261019-r1.json>) 对当前 `src/main` 与两份本地参考树进行了完整文件 SHA-256、PNG RGBA 像素及长共同 Java 行块检测：两上游的精确文件匹配 **0**、同像素 PNG **0**、达到本次阈值的长共同 Java 块 **0**；两张 PNG 均与自有生成器吻合。
+[来源自动核对报告](<../docs/evidence/source-provenance-20261019-r1.json>) 对当前 `src/main` 与两份本地参考树进行了完整文件 SHA-256、PNG RGBA 像素及长共同 Java 行块检测：两上游的精确文件匹配 **0**、同像素 PNG **0**、达到本次阈值的长共同 Java 块 **0**；两张 PNG 均与自有生成器吻合。
 
 自动“未匹配”不是对创作历史的绝对证明，也识别不了所有改写／短通用 API 模式。本轮结合实际源码人工复核后，用“保留 Literal Sky Block 历史归属”“Shadered 创作灵感”“当前自有资源可复现”三类分别标注，避免仅凭相似功能就说复制，或仅凭改名就说完全原创。
 
-AI 贡献者名单见 [AUTHORS](<AUTHORS.md>)。本轮网络取证失败记录不改变本地已核验的 MIT 正文。
+AI 贡献者名单见 [AUTHORS](<../AUTHORS.md>)。本轮网络取证失败记录不改变本地已核验的 MIT 正文。
 
 ## 7. R31 / 1.0.3 新增用户提供全景素材（2026-10-23）
 
@@ -57,26 +57,26 @@ AI 贡献者名单见 [AUTHORS](<AUTHORS.md>)。本轮网络取证失败记录�
 
 | 方块 | 用户素材 | 上游与协议 | 转换 |
 |---|---|---|---|
-| 晴空·克洛彭海姆 | `kloppenheim_06_puresky_1k.hdr` | Poly Haven `kloppenheim_06_puresky` — **CC0 1.0** | Radiance RGBE → 全局 Reinhard/sRGB 显示贴图，1024×512 |
-| 晴空·赛弗方丹 | `syferfontein_6d_clear_puresky_1k.hdr` | Poly Haven `syferfontein_6d_clear_puresky` — **CC0 1.0** | 同上，1024×512 |
+| 晴空·A（克洛彭海姆） | `kloppenheim_06_puresky_4k.hdr` | Poly Haven `kloppenheim_06_puresky` — **CC0 1.0**（Greg Zaal：原片；Jarod Guest：天空修图） | Radiance RGBE → 全局 Reinhard/sRGB 显示贴图，4096×2048 |
+| 晴空·B（赛弗方丹） | `syferfontein_6d_clear_puresky_4k.hdr` | Poly Haven `syferfontein_6d_clear_puresky` — **CC0 1.0**（Greg Zaal：原片；Jarod Guest：天空修图） | 同上，4096×2048 |
 | 黄昏 | `天空_04_黄昏_qwantani_dusk_2_4096x2048.jpg` | Poly Haven `qwantani_dusk_2_puresky`（Greg Zaal / Jarod Guest）— **CC0 1.0** | 4096×2048 RGB PNG |
-| 银河 | `宇宙_01_银河全景_SolarSystemScope_8192x4096_提亮版.jpg` | **Solar System Scope — CC BY 4.0（强制署名，见下）** | Lanczos 缩至4096×2048；沿用用户提亮版本 |
+| 银河 | `宇宙_01_银河全景_SolarSystemScope_8192x4096_提亮版.jpg` | **Solar System Scope — CC BY 4.0（必须署名，见下）** | 沿用素材库以 gamma 0.55 提亮的版本；Lanczos 缩至4096×2048，再做周期经度／极点平滑 |
 | 葱郁行星 | `行星_Lush_02.png` | Screaming Brain Studios `planet-surface-skyboxes` — **CC0 1.0** | 2048×1024 RGB PNG |
-| 末日陆地 | `16_末日陆地_ApocalypseLand/末日陆地_{front,back,left,right,up,down}.png` | VertexZero `retro-skyboxes-pack`（OpenGameArt）— **CC0 1.0** | 核对12条立方体接边、窄带融合后转2048×1024全景 |
+| 末日陆地 | `16_末日陆地_ApocalypseLand/末日陆地_{front,back,left,right,up,down}.png` | **Vladislav Zharkov**（OpenGameArt：`vladislavzh`）`retro-skyboxes-pack` — **CC0 1.0** | 核对12条立方体接边、窄带融合后转2048×1024全景 |
 
 ### 7.1 CC BY 4.0 强制署名（银河 / galaxy，含其方块缩略图与物品图标）
 
-> Night sky textures by **Solar System Scope** (solarsystemscope.com), licensed under **CC BY 4.0** — <https://creativecommons.org/licenses/by/4.0/>
+> “Stars + Milky Way” texture (`8k_stars_milky_way.jpg`) by **Solar System Scope** (solarsystemscope.com), licensed under **CC BY 4.0** — <https://creativecommons.org/licenses/by/4.0/>
 >
-> 改动说明：原图 8192×4096 经用户提亮（gamma 0.55）后，由本项目以 Lanczos 缩至 4096×2048 RGB PNG；对应的 32×32 方块缩略图与物品图标由该图派生，同受 CC BY 4.0 约束。
+> 来源：<https://www.solarsystemscope.com/textures/>。改动说明：官方原图（8192×4096）先由素材库工具以 gamma 0.55 提亮；本项目随后以 Lanczos 缩至 4096×2048，并作周期经度接缝与极点平滑，生成 RGB PNG。对应的 32×32 方块贴图与物品图标由该显示贴图派生，同受 CC BY 4.0 约束。
 
-CC0 素材不要求署名，此处仍按上游记录致谢：**Poly Haven**（Greg Zaal、Jarod Guest、Dimitrios Savva）、**Screaming Brain Studios**、**VertexZero**（vladislavzh.net）。
+本模组实际使用的 CC0 素材不要求署名，此处仍按上游记录致谢：**Poly Haven**（Greg Zaal、Jarod Guest）、**Screaming Brain Studios**、**Vladislav Zharkov**（OpenGameArt：`vladislavzh`，vladislavzh.net）。素材库中未用于本模组的其他素材另有作者，见下方素材清单。
 
-逐件协议、作者、来源页与下载直链见 [素材清单](<docs/third-party-evidence/asset-manifest.csv>)；协议正文与逐来源署名模板见 [来源与协议](<docs/third-party-evidence/sources-and-licenses.md>)；上游许可原文另存 `docs/third-party-evidence/` 内。
+逐资产／素材集的协议、作者、来源页与下载直链见 [素材清单](<../docs/third-party-evidence/asset-manifest.csv>)；协议正文与逐来源署名模板见 [来源与协议](<../docs/third-party-evidence/sources-and-licenses.md>)；上游许可原文另存 `docs/third-party-evidence/` 内。2026-12-26 的逐件哈希复核与修订记录见 [素材出处与许可复核](<../docs/SKYBOX-ASSET-LICENSE-AUDIT-2026-12-26.md>)。
 
 HDR 来源目录附注原文：`标注为httpswww.bilibili.comvideoBV1mLHKekEDH即可`。本包保留该标注；这一目录附注和文件名不是完整上游许可证明。本轮未把第三方素材的作者及完整许可核查冒充为已完成。
 
-全部全景做周期经度与极点连续处理；生成器为 [prepare-r31-materials.py](<tools/prepare-r31-materials.py>)。每个输入及转换输出的 SHA-256、色调参数、12条边误差见 [r31-material-assets.json](<docs/evidence/r31-material-assets.json>)。纯白／纯黑颜色及生成图标为本项目生成，不取自上述第三方素材。
+全部全景做周期经度与极点连续处理；生成器为 [prepare-r31-materials.py](<../tools/prepare-r31-materials.py>)。每个输入及转换输出的 SHA-256、色调参数、12条边误差见 [r31-material-assets.json](<../docs/evidence/r31-material-assets.json>)。纯白／纯黑颜色及生成图标为本项目生成，不取自上述第三方素材。
 
 ## 8. OpenEXR PIZ 解码（2026-11-22）
 

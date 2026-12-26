@@ -174,8 +174,8 @@ return textureLod(Sampler0, vec2(u, v), 0.0).rgb;
 
 现实建议：**第 2 档**性价比最高——保持「读文件 → 烘成静态贴图」的现有架构，
 只把烘焙目标从 8bit 换到 16bit 线性，运行时仍然按 1 张图采样。
-项目其实已经用更省的第 2 档变体干过一次：R31 的两张晴空素材就是
-`kloppenheim_06_puresky_1k.hdr` 经 **全局 Reinhard + sRGB** 转成静态 LDR（见
+项目其实已经用更省的第 2 档变体干过一次：R31 的两张晴空素材当前就是
+`kloppenheim_06_puresky_4k.hdr`、`syferfontein_6d_clear_puresky_4k.hdr` 经 **全局 Reinhard + sRGB** 转成 4096×2048 静态 LDR（见
 [`docs/evidence/r31-material-assets.json`](evidence/r31-material-assets.json)），
 且明确写着 `"static LDR display, no runtime HDR exposure"`。
 换句话说：**现在的自定义天空盒只接受「已经烘好的 8bit 显示图」**，
