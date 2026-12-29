@@ -48,16 +48,33 @@ final class SurfaceGuideOverlay {
         GL11.glColorMask(true,true,true,true);
         GL20.glUseProgram(program);GL30.glBindVertexArray(vao);GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER,buffer);
         GL20.glUniformMatrix4fv(matrix,false,new Matrix4f(projection).mul(view).get(new float[16]));
-        int size=lines.size()*8;
+        var tint=SurfaceEditorClient.tint();
+        int size=lines.size()*8+(tint==null?0:24);
         if(data==null || data.capacity()<size)data=org.lwjgl.BufferUtils.createFloatBuffer(size);
         data.clear();
+        if(tint!=null) {
+            var edges=SurfaceGuides.lines(tint);
+            for(int i:new int[]{0,1,2,0,2,3}) {
+                var v=edges.get(i);
+                data.put((float)(v.x1()-camera.x)).put((float)(v.y1()-camera.y)).put((float)(v.z1()-camera.z)).put(2);
+            }
+        }
         for (var line : lines) {
             float arrow=line.arrow()?1:0;
             data.put((float)(line.x1()-camera.x)).put((float)(line.y1()-camera.y)).put((float)(line.z1()-camera.z)).put(arrow);
             data.put((float)(line.x2()-camera.x)).put((float)(line.y2()-camera.y)).put((float)(line.z2()-camera.z)).put(arrow);
         }
         data.flip();GL15.glBufferData(GL15.GL_ARRAY_BUFFER,data,GL15.GL_STREAM_DRAW);
-        GL11.glDrawArrays(GL11.GL_LINES,0,lines.size()*2);
+        if(tint!=null) {
+            int src=GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB),dst=GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
+            int sa=GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA),da=GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
+            GL11.glEnable(GL11.GL_BLEND);
+            GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA,GL11.GL_ZERO,GL11.GL_ONE);
+            GL11.glDrawArrays(GL11.GL_TRIANGLES,0,6);
+            GL14.glBlendFuncSeparate(src,dst,sa,da);
+            GL11.glDisable(GL11.GL_BLEND);
+        }
+        GL11.glDrawArrays(GL11.GL_LINES,tint==null?0:6,lines.size()*2);
     }
 
     private static void initialize() {
@@ -65,18 +82,19 @@ final class SurfaceGuideOverlay {
                 #version 150
                 in vec4 PositionArrow;
                 uniform mat4 ProjectionView;
-                out vec3 LineColor;
+                out vec4 LineColor;
                 void main() {
                     gl_Position = ProjectionView * vec4(PositionArrow.xyz, 1.0);
-                    LineColor = mix(vec3(0.20, 0.89, 1.0), vec3(1.0, 0.68, 0.15), PositionArrow.w);
+                    LineColor = PositionArrow.w > 1.5 ? vec4(0.20,0.89,1.0,0.20)
+                            : vec4(mix(vec3(0.20, 0.89, 1.0), vec3(1.0, 0.68, 0.15), PositionArrow.w),1.0);
                 }
                 """), frag=0;
         try {
             frag=compile(GL20.GL_FRAGMENT_SHADER,"""
                     #version 150
-                    in vec3 LineColor;
+                    in vec4 LineColor;
                     out vec4 Color;
-                    void main() { Color = vec4(LineColor, 1.0); }
+                    void main() { Color = LineColor; }
                     """);
             program=GL20.glCreateProgram();
             GL20.glAttachShader(program,vert);GL20.glAttachShader(program,frag);

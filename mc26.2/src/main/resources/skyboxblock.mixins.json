@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
   "client": [
+    "SurfaceUseMixin",
     "CustomSkyPackMixin",
     "SkyCloudDataAccess",
     "SkyTextureReloadMixin",

@@ -8,6 +8,7 @@
     "RegressionFluidMixin"
   ],
   "client": [
+    "SurfaceUseMixin",
     "LevelRendererMixin",
     "BufferSourceMixin",
     "GameRendererMixin",

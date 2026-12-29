@@ -412,18 +412,44 @@ final class SurfaceScreen extends Screen {
             int labelWidth = Math.min(140,span*43/100);
             label(SurfaceText.text(name),left+3,y+6,labelWidth-4,PALE);
             int reserve=stepped?44:0;
+            boolean numeric=stepped || Set.of("yaw","pitch","roll","arc","latitudeMin","latitudeMax","pivotX","pivotY","pivotZ").contains(key);
             var boxes = inputCache.computeIfAbsent(page,ignored -> new LinkedHashMap<>());
             var box = boxes.computeIfAbsent(key,ignored -> {
-                var fresh = new EditBox(font,left+labelWidth,y+1,span-labelWidth-reserve,18,SurfaceText.component(name));
+                var fresh = new EditBox(font,left+labelWidth,y+1,span-labelWidth-reserve,18,SurfaceText.component(name)) {
+                    // Formatting must never write through to draft/history, even on blur or tab changes.
+                    private boolean formatting;
+                    @Override public void setFocused(boolean focused) {
+                        if (!numeric) { super.setFocused(focused); return; }
+                        formatting=true;
+                        try {
+                            super.setFocused(focused);
+                            String raw=map.getOrDefault(key,"");
+                            String shown=isFocused()?raw:SurfacePlacement.display(raw,SurfaceGridSettings.options().display());
+                            if (!shown.equals(getValue())) setValue(shown);
+                            if (!isFocused()) moveCursorToStart(false);
+                        } finally { formatting=false; }
+                    }
+                    @Override public void setResponder(java.util.function.Consumer<String> responder) {
+                        // Vanilla can notify on a cursor click before the parent grants focus.
+                        super.setResponder(responder==null?null:v -> {
+                            if (formatting) return;
+                            String raw=map.getOrDefault(key,"");
+                            if (numeric && (v.equals(raw) || !isFocused() && v.equals(SurfacePlacement.display(raw,SurfaceGridSettings.options().display())))) return;
+                            responder.accept(v);
+                        });
+                    }
+                };
                 fresh.setMaxLength(maxLength);
                 fresh.setTooltip(Tooltip.create(SurfaceText.component(help)));
                 return fresh;
             });
             box.setX(left+labelWidth); box.setY(y+1); box.setWidth(Math.max(8,span-labelWidth-reserve));
             String value=map.getOrDefault(key,"");
+            if (numeric && !box.isFocused()) value=SurfacePlacement.display(value,SurfaceGridSettings.options().display());
             if (!box.getValue().equals(value)) {
                 box.setResponder(null);
                 box.setValue(value);
+                if(numeric && !box.isFocused()) box.moveCursorToStart(false);
             }
             box.setResponder(v -> {
                 map.put(key,v);
@@ -450,7 +476,7 @@ final class SurfaceScreen extends Screen {
         heading("Create and position");
         buttons(choice("Grid settings","Choose when the editor shows the guide grid",() -> minecraft.gui.setScreen(new SurfaceGridScreen(this))));
         text("Use the editor on a visible surface to open its properties.");
-        text("Sneak + Use opens the overview without selecting a surface.");
+        text("Edit: Use off a surface or Sneak + Use on it for overview. Left Shift + Use off a surface switches modes.");
         buttons(choice("New surface","Start a plane at the current opening anchor",() -> create(anchor)),
                 choice("Pick at crosshair","Aim at a surface, then Use the editor to select it",() -> SurfaceEditorClient.aim(this,"pick")));
         buttons(choice("Two-point plane","Pick opposite corners on the first view plane",() -> { create(anchor); SurfaceEditorClient.aim(this,"corners"); }),
@@ -479,32 +505,45 @@ final class SurfaceScreen extends Screen {
     private void draftFields(Spec basis) {
         clearInputs(Page.EDIT);editTabs.reset();styleFilter.clear();
         fields.clear(); fields.putAll(basis.properties()); fields.remove("id"); fields.remove("revision");
-        previewOn = true; grid = 0;
+        previewOn = true; grid = SurfaceGridSettings.options().create();
     }
 
     void position(SurfaceEditorClient.Point p) {
         anchor=p;p=displayPoint(p);
         fields.put("dimension",p.dimension());
-        put("x", snap(p.pos().x)); put("y",snap(p.pos().y)); put("z",snap(p.pos().z));
+        fields.putAll(SurfacePlacement.coordinates(p.pos()));
         put("yaw",p.yaw()); put("pitch",p.pitch()); put("roll",0);
         preview(); rebuild=true;
     }
 
-    SurfaceGuides.CornerError corners(SurfaceEditorClient.Point first, Vec3 eye, Vec3 direction) {
-        var fit=SurfaceGuides.corners(first.pos(),first.yaw(),first.pitch(),eye,direction,128,grid);
-        if (fit.error()!=null) return fit.error();
+    private Map<String,String> fitted(SurfaceEditorClient.Point first,SurfaceGuides.Corners fit) {
+        var draft=new LinkedHashMap<>(fields);
         Vec3 center=fit.center();
-        fields.put("shape","plane"); fields.put("dimension",first.dimension());
-        put("x",center.x); put("y",center.y); put("z",center.z); put("yaw",first.yaw()); put("pitch",first.pitch());
-        put("roll",0); put("width",fit.width()); put("height",fit.height());
-        anchor=first; preview(); rebuild=true; return null;
+        draft.putAll(SurfacePlacement.coordinates(center));
+        draft.put("shape","plane"); draft.put("dimension",first.dimension());
+        draft.put("yaw",Double.toString(first.yaw())); draft.put("pitch",Double.toString(first.pitch()));
+        draft.put("roll","0"); draft.put("width",Double.toString(fit.width())); draft.put("height",Double.toString(fit.height()));
+        return draft;
+    }
+    Spec candidate(SurfaceEditorClient.Point first,SurfaceGuides.Corners fit) {
+        try { return SurfaceModel.patch(basis,fitted(first,fit)); }
+        catch(IllegalArgumentException invalid) { return null; }
+    }
+    void corners(SurfaceEditorClient.Point first,SurfaceGuides.Corners fit) {
+        fields.putAll(fitted(first,fit)); anchor=first; rebuild=true;
     }
     double aimDistance() { return distance; }
-    double gridSize() { return grid; }
-    SurfaceEditorClient.Point displayPoint(SurfaceEditorClient.Point raw) {
-        return new SurfaceEditorClient.Point(new Vec3(snap(raw.pos().x),snap(raw.pos().y),snap(raw.pos().z)),raw.yaw(),raw.pitch(),raw.dimension());
+    SurfaceEditorClient.Point firstCorner(SurfaceEditorClient.Point raw) {
+        return automatic(raw,SurfaceGridSettings.options().corner());
     }
-    private double snap(double d) { return grid == 0 ? d : Math.rint(d/grid)*grid; }
+    SurfaceEditorClient.Point displayPoint(SurfaceEditorClient.Point raw) {
+        return automatic(raw,grid);
+    }
+    private SurfaceEditorClient.Point automatic(SurfaceEditorClient.Point raw,double spacing) {
+        var o=SurfaceGridSettings.options();
+        return new SurfaceEditorClient.Point(SurfacePlacement.position(raw.pos(),spacing,o.auto(),o),
+                SurfacePlacement.number(raw.yaw(),0,o.auto()),SurfacePlacement.number(raw.pitch(),0,o.auto()),raw.dimension());
+    }
     private void put(String key,double value) { fields.put(key,Double.toString(value == 0 ? 0 : value)); }
 
     void preview() {
@@ -694,11 +733,17 @@ final class SurfaceScreen extends Screen {
         if (matches.length==0) { invalid("No installed style matches the search."); return; }
         cycle(field,matches);
     }
-    private void cycleGrid() { grid=grid==0?.25:grid>=8?0:grid*2; rebuild=true; }
+    private void cycleGrid() {
+        double next=0;
+        for(double value:new double[]{.25,.5,1,2,4,8}) if(value>grid){ next=value; break; }
+        grid=next; rebuild=true;
+    }
     private void snapDraft() {
         if (grid==0) { invalid("Choose a grid size first."); return; }
         preview(); if (valid==null) return;
-        put("x",snap(valid.x())); put("y",snap(valid.y())); put("z",snap(valid.z())); preview(); rebuild=true;
+        var o=SurfaceGridSettings.options();
+        Vec3 pos=SurfacePlacement.position(new Vec3(valid.x(),valid.y(),valid.z()),grid,-1,o);
+        if(o.x()) put("x",pos.x); if(o.y()) put("y",pos.y); if(o.z()) put("z",pos.z); preview(); rebuild=true;
     }
     private Map<String,String> changed() {
         var out=new LinkedHashMap<>(fields);
@@ -837,8 +882,9 @@ final class SurfaceScreen extends Screen {
     }
     void placeTemplate(String name) {
         placementIdentity=SurfaceModel.create(Map.of());
+        var origin=automatic(anchor,SurfaceGridSettings.options().create()).pos();
         showForm("template_place",name,"Place template",Map.of(
-                "x",Double.toString(anchor.pos().x),"y",Double.toString(anchor.pos().y),"z",Double.toString(anchor.pos().z),
+                "x",Double.toString(origin.x),"y",Double.toString(origin.y),"z",Double.toString(origin.z),
                 "yaw","0","pitch","0","roll","0","group",""),Page.TEMPLATES);
     }
 

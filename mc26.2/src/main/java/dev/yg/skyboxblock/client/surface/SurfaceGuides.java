@@ -109,7 +109,7 @@ public final class SurfaceGuides {
         return rotate(p,s.yaw(),s.pitch(),s.roll()).add(s.x(),s.y(),s.z());
     }
 
-    private static Vec3 rotate(Vec3 p, double yaw, double pitch, double roll) {
+    static Vec3 rotate(Vec3 p, double yaw, double pitch, double roll) {
         yaw = Math.toRadians(-Math.IEEEremainder(yaw,360));
         pitch = Math.toRadians(Math.IEEEremainder(pitch,360));
         roll = Math.toRadians(Math.IEEEremainder(roll,360));
@@ -128,6 +128,10 @@ public final class SurfaceGuides {
     enum CornerError { INVALID_RAY, PARALLEL, OUT_OF_REACH, SIZE }
     record Corners(Vec3 center, double width, double height, CornerError error) {}
     static Corners corners(Vec3 first, double yaw, double pitch, Vec3 eye, Vec3 direction, double reach, double grid) {
+        return corners(first,yaw,pitch,eye,direction,reach,grid,SurfaceGridSettings.DEFAULTS,-1);
+    }
+    static Corners corners(Vec3 first, double yaw, double pitch, Vec3 eye, Vec3 direction, double reach, double grid,
+                           SurfaceGridSettings.Options options,int digits) {
         if (!finite(first) || !finite(eye) || !finite(direction) || direction.lengthSqr() < 1e-20
                 || !Double.isFinite(reach) || reach <= 0 || !Double.isFinite(grid) || grid < 0
                 || !Double.isFinite(yaw) || !Double.isFinite(pitch)) return cornerError(CornerError.INVALID_RAY);
@@ -138,13 +142,13 @@ public final class SurfaceGuides {
         double distance=normal.dot(first.subtract(eye))/denominator;
         if (!Double.isFinite(distance) || distance<=1e-7 || distance>reach) return cornerError(CornerError.OUT_OF_REACH);
         Vec3 delta=eye.subtract(first).add(ray.scale(distance));
-        double u=snap(delta.dot(right),grid), v=snap(delta.dot(up),grid);
+        double u=SurfacePlacement.number(delta.dot(right),SurfacePlacement.enabled(right,options)?grid:0,digits);
+        double v=SurfacePlacement.number(delta.dot(up),SurfacePlacement.enabled(up,options)?grid:0,digits);
         if (Math.abs(u)<1e-4 || Math.abs(v)<1e-4 || Math.abs(u)>8192 || Math.abs(v)>8192) return cornerError(CornerError.SIZE);
         return new Corners(first.add(right.scale(u/2)).add(up.scale(v/2)),Math.abs(u),Math.abs(v),null);
     }
     private static Corners cornerError(CornerError error) { return new Corners(null,0,0,error); }
     private static boolean finite(Vec3 p) { return Double.isFinite(p.x) && Double.isFinite(p.y) && Double.isFinite(p.z); }
-    private static double snap(double d,double grid) { return grid == 0 ? d : Math.rint(d/grid)*grid; }
 
     // Match template placement's rigid transform, but use a fresh, local-only ID to avoid replacing a saved surface.
     static Spec templatePreview(Spec first, String dimension, Vec3 origin, double yaw, double pitch, double roll, Spec identity) {
@@ -167,6 +171,15 @@ public final class SurfaceGuides {
     }
 
     static Spec pick(List<Spec> specs, String dimension, Vec3 eye, Vec3 direction, double reach) {
+        Hit hit=hit(specs,dimension,eye,direction,reach);
+        return hit==null?null:hit.spec();
+    }
+    record Hit(Spec spec,Vec3 point) {}
+    static Hit hit(List<Spec> specs, String dimension, Vec3 eye, Vec3 direction, double reach) {
+        return hit(specs,dimension,eye,direction,reach,false);
+    }
+    // Only an explicit move may grab the reverse of a one-sided surface.
+    static Hit hit(List<Spec> specs, String dimension, Vec3 eye, Vec3 direction, double reach, boolean bothSides) {
         if (!finite(eye) || !finite(direction) || !Double.isFinite(reach) || reach <= 0 || direction.lengthSqr() < 1e-20) return null;
         direction = direction.normalize();
         Spec best = null;
@@ -182,7 +195,8 @@ public final class SurfaceGuides {
                 double bx=p[i+6]-p[i], by=p[i+7]-p[i+1], bz=p[i+8]-p[i+2];
                 double px=direction.y*bz-direction.z*by, py=direction.z*bx-direction.x*bz, pz=direction.x*by-direction.y*bx;
                 double det=ax*px+ay*py+az*pz;
-                if (Math.abs(det) < 1e-18 || (det < 0 && s.sides().equals("front")) || (det > 0 && s.sides().equals("back"))) continue;
+                if (Math.abs(det) < 1e-18) continue;
+                if (!bothSides && (det < 0 && s.sides().equals("front") || det > 0 && s.sides().equals("back"))) continue;
                 double tx=ox-p[i], ty=oy-p[i+1], tz=oz-p[i+2];
                 double u=(tx*px+ty*py+tz*pz)/det;
                 if (u < -1e-9 || u > 1+1e-9) continue;
@@ -195,7 +209,7 @@ public final class SurfaceGuides {
                 }
             }
         }
-        return best;
+        return best==null?null:new Hit(best,eye.add(direction.scale(closest)));
     }
 
     private static boolean intersects(SurfaceModel.Bounds b, Vec3 o, Vec3 d, double reach) {

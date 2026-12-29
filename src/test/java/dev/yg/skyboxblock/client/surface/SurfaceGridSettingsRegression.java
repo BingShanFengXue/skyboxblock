@@ -17,6 +17,7 @@ public final class SurfaceGridSettingsRegression {
             checkRoundTrip(directory.resolve("config/skyboxblock-surface-grid.properties"));
             checkReadFallback(directory.resolve("fallback.properties"));
             checkFailedSave(directory.resolve("blocked.properties"));
+            SurfacePlacementRegression.run(directory.resolve("editor.properties"));
             System.out.println("Surface grid settings regression passed");
         } finally {
             try (var paths = Files.walk(directory)) {

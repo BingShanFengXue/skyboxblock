@@ -30,7 +30,7 @@ final class SurfaceText {
         home.give_editor|Get editor tool|领取编辑工具
         home.refresh|Refresh document|刷新世界数据
         home.use|Use the editor on a visible surface to open its properties.|对可见表面使用编辑器，即可打开其属性。
-        home.sneak_use|Sneak + Use opens the overview without selecting a surface.|潜行并使用编辑器可打开概览，不选中表面。
+        home.sneak_use|Edit: Use off a surface or Sneak + Use on it for overview. Left Shift + Use off a surface switches modes.|编辑模式下，点空处或潜行点面打开概览；空处左 Shift + 使用键切换模式。
         home.permission|Server permission level 2 is required to edit.|编辑需要服务器权限等级 2。
         edit.create_heading|Create a standalone surface|创建独立表面
         edit.create|Create on server|在服务器创建
